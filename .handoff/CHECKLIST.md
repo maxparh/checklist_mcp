@@ -65,6 +65,7 @@
 
 - [x] T-MVP-01 Stdio, SQLite v1, три задачи, операции и строгая финализация — `src/checklist_llm_mcp/`.
 - [x] T-MVP-02 Восстановление в двух режимах MCP, откат, конфиги двух harness и проверка каталога Codex — `reports/02-developer.md`.
+- [x] T-MVP-03 Общий чек-лист прочитан в OpenCode CLI с Ollama и в Codex app-server; общий сервис OpenCode провёл финализацию — `reports/02-developer.md`.
 
 ## Этап 2 — формальная разработка (ожидает архитектурной приёмки)
 

@@ -265,3 +265,11 @@ docs/review/SCENARIO_WALKTHROUGH.md
 - checks: pytest → 3 passed; Ruff, mypy и два probe → прошли; Codex `mcpServerStatus/list` → 8 инструментов checklist; OpenCode → `No MCP servers configured`.
 - result: done — экспериментальный stdio срез; формальная архитектурная приёмка ожидается.
 - next: Architecture Reviewer проверяет редакцию 02 относительно архитектурного базиса; D-01 заблокирован до решения.
+
+### 2026-12-01T18:22:08Z | developer | Повторная проверка OpenCode, Ollama и Codex
+- task_id: T-MVP-03
+- files_changed: [`README.md`, `.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`, `.handoff/WORKLOG.md`, `.handoff/reports/02-developer.md`]; локальные конфиги `opencode.json` и `.codex/config.toml` исключены в `.git/info/exclude`.
+- method: `opencode.cmd mcp list`, вызовы MCP в текущей сессии, `ollama serve` и `ollama pull qwen3:1.7b`, `opencode run --format json`, прямой `/api/chat`, `codex app-server --stdio` в изолированном `CODEX_HOME`.
+- checks: OpenCode CLI и Codex прочли общий ID на ревизии 1; OpenCode CLI получил вызов от Ollama; `E_FINALIZE` перед закрытием, затем `completed` на ревизии 8. Отдельная автоматизация Desktop GUI не выполнялась.
+- result: done
+- next: независимая архитектурная приёмка редакции 02.

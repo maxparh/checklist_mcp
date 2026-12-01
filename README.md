@@ -29,14 +29,44 @@ SQLite находится в `projects/<UUID>/checklist.sqlite3` внутри п
 
 - **Codex:** перенесите [`examples/codex.toml`](examples/codex.toml) в
   `~/.codex/config.toml` или в `.codex/config.toml` доверенного проекта.
-- **OpenCode V2:** добавьте запись из [`examples/opencode.json`](examples/opencode.json)
-  в проектный `opencode.json(c)` под `mcp.servers`. Статус можно проверить
-  через `opencode mcp list`. В локальной проверке OpenCode 2.4.3 не увидел
-  запись; подключение подтверждено на Codex.
+- **OpenCode V2 CLI и Desktop:** добавьте запись из
+  [`examples/opencode.json`](examples/opencode.json) в `opencode.json(c)` проекта
+  под `mcp.servers`. Откройте тот же проект в Desktop; статус смотрите в панели
+  MCP. Для CLI выполните `opencode mcp list` из корня проекта через обычный
+  общий сервис: в проверке V2.4.3 он показал `connected`, а `--standalone` —
+  пустой список.
 
 В обоих файлах замените путь к Python на абсолютный путь к окружению с
 установленным пакетом и укажите свой UUID. Если нужен отдельный каталог
 данных, добавьте `--data-dir` и абсолютный путь к аргументам команды.
+
+### Ollama как локальная модель OpenCode
+
+Запустите локальный Ollama (`ollama serve`, если приложение ещё не запущено)
+и загрузите модель с поддержкой инструментов, например `ollama pull qwen3:1.7b`.
+OpenCode может обнаружить её сам. Если модель не появилась, добавьте к
+проектному `opencode.json(c)` раздел `providers`:
+
+```json
+{
+  "providers": {
+    "ollama": {
+      "settings": { "baseURL": "http://127.0.0.1:11434/v1" },
+      "models": { "qwen3:1.7b": { "name": "Qwen3 1.7B" } }
+    }
+  }
+}
+```
+
+Выберите `ollama/qwen3:1.7b` в Desktop или проверьте вызов из CLI:
+
+```powershell
+opencode run --format json -m ollama/qwen3:1.7b 'Use execute to call tools.checklist.checklist_llm with action resume. Read only.'
+```
+
+Ищите `tool_use` с завершённым `checklist.checklist_llm`; обычный текст ответа
+сам по себе вызов не подтверждает. Ollama генерирует вызов инструмента, OpenCode
+передаёт его MCP-серверу.
 
 ## Инструменты
 

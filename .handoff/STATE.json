@@ -1,7 +1,7 @@
 {
   "schema_version": "handoff/state/1",
   "project": "checklist-llm-mcp",
-  "updated_at": "2026-12-01T17:36:46Z",
+  "updated_at": "2026-12-01T18:22:08Z",
   "updated_by": "developer",
   "current_role": "developer",
   "current_stage": "experimental-mvp",
@@ -11,11 +11,12 @@
     "status": "completed",
     "formal_d01": "blocked",
     "base_commit": "1fcb50138a17e00476bd1ae1ec03a545ebdbf824",
-    "commit_ref_command": "git log -1 --format=%H -- .handoff/reports/02-developer.md",
+    "implementation_commit": "b45289c3d34f88fdf6ca9b3d670de09d30137370",
     "report": ".handoff/reports/02-developer.md",
     "tests_passed": 3,
-    "codex": "stdio connection and tool catalog verified",
-    "opencode": "config documented; local connection unconfirmed"
+    "codex": "stdio catalog and shared checklist resume verified",
+    "opencode": "shared service and installed CLI verified; standalone unresolved",
+    "ollama": "qwen3:1.7b generated a successful read-only MCP call through OpenCode CLI"
   },
   "architecture_recovery": {
     "status": "completed",
@@ -97,7 +98,7 @@
   "git": {
     "initialized": true,
     "branch": "main",
-    "commits": 3,
+    "commits": 4,
     "pushed": false,
     "note": "Локальные baseline, редакция и экспериментальный MVP разрешены владельцем. Push не разрешён."
   },
@@ -121,8 +122,8 @@
   },
   "harness_levels": {
     "legend": "documented — только по официальной документации; prototype-tested — наша симуляция; verified — реальный запуск (пока нет ни для одного)",
-    "codex": "verified: stdio connection and tool catalog only",
-    "opencode": "documented",
+    "codex": "verified: stdio catalog and shared checklist resume",
+    "opencode": "verified: shared service and installed CLI; Desktop GUI not separately exercised",
     "claude_code": "documented",
     "deepseek_harness": "documented",
     "hermes": "documented",
@@ -175,6 +176,7 @@
     {"id": "T-AR3-03", "title": "Исправления 006–010, схемы и согласование документов", "status": "completed", "artifact": "docs/review/ISSUE_RESOLUTION_MATRIX.md"},
     {"id": "T-AR3-04", "title": "Проверка 011 и передача редакции на независимое ревью", "status": "completed", "artifact": ".handoff/reports/01c-architecture-revision.md"},
     {"id": "T-MVP-01", "title": "Экспериментальный срез stdio, SQLite и гейт", "status": "completed", "artifact": "src/checklist_llm_mcp/"},
-    {"id": "T-MVP-02", "title": "Воспроизведение сценария, конфиги двух harness и передача", "status": "completed", "artifact": ".handoff/reports/02-developer.md"}
+    {"id": "T-MVP-02", "title": "Воспроизведение сценария, конфиги двух harness и передача", "status": "completed", "artifact": ".handoff/reports/02-developer.md"},
+    {"id": "T-MVP-03", "title": "Общий чек-лист через OpenCode, Ollama и Codex", "status": "completed", "artifact": ".handoff/reports/02-developer.md"}
   ]
 }

@@ -60,3 +60,20 @@ entry point; sdist не содержит `tmp/`. В конфигурации pyt
   повторная проверка не выполнена.
 
 GitHub Actions и другие ОС не запускались. Исторические пробы Ruff сохранены.
+
+## Финальная стабилизация
+
+Windows 11 Pro build 26300, CPython 3.14.10: **39 passed, 1 skipped**
+из явно установленного wheel (`python -m pytest -q -rs --basetemp=tmp/stabilization-wheel-release`).
+Пропуск — sidecar symlink, WinError 1314. Реальный Windows junction проверен.
+`uv sync --locked --extra dev --no-editable`, `uv build`, установка собранного
+wheel, CLI `--help`, Ruff check/format (`src tests scripts`) и strict mypy прошли.
+
+Набор включает сбои и конкуренцию файловых проекций, границы HTTP, UTF-8
+и снимков, длинный журнал (5 999 событий при переносе), отказ перезаписи,
+изоляцию, completion gate, replan, идемпотентность, SQLite crash recovery,
+stdio modern/legacy, HTTP SDK, CLI round-trip 389 887 байт и `doctor`.
+Сценарии и остаток приёмки:
+[отчёт стабилизации](../../.handoff/reports/06-developer-final-stabilization.md).
+Результаты измерений и платформ: [wire/p95](PERFORMANCE_REPORT.md),
+[ОС/Python](PLATFORM_TEST_MATRIX.md).

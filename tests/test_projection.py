@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 from checklist_llm_mcp.core import Store, digest
+from checklist_llm_mcp.doctor import diagnose
 from checklist_llm_mcp.projection import publish
 
 
@@ -63,6 +64,9 @@ def test_report_and_projection_retry(tmp_path):
     args = {**target, "request_id": str(uuid4()), "expect_revision": 3}
     final = store.call("checklist_finalize", args)
     assert final["state"]["status"] == "completed"
+    assert diagnose(store.path, store.project_id)["projection_stale"] == [
+        {"checklist_id": checklist_id, "revision": 4}
+    ]
     assert (preserved / checklist_id / "1" / "report.md").is_file()
     project_dir.unlink()
     preserved.rename(project_dir)
@@ -79,3 +83,4 @@ def test_report_and_projection_retry(tmp_path):
         json.loads((paths[0] / "state.json").read_bytes())["checklist"]["revision"] == 4
     )
     assert store.call("checklist_finalize", args) == final
+    assert diagnose(store.path, store.project_id)["projection_stale"] == []

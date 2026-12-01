@@ -213,7 +213,6 @@ def validate_state(snapshot: Object, checklist_id: str, revision: int) -> None:
         )
         if checklist["summary"] is not None:
             text(checklist["summary"], 2000)
-        require(checklist["report_hash"] == digest(report(snapshot)))
     else:
         require(
             all(
@@ -270,6 +269,11 @@ def replay(payload: Object) -> dict[int, Object]:
         checklist = current["checklist"]
         require(event["at"] == checklist["updated_at"])
         require(event["state_hash"] == digest(canonical(current)))
+        if checklist["status"] == "completed":
+            require(
+                checklist["report_hash"]
+                == digest(report(current, payload["events"][max(0, seq - 20) : seq]))
+            )
         if seq == 1:
             require(
                 checklist["status"] in OPEN

@@ -123,7 +123,7 @@ def legacy_report(snapshot: Object) -> str:
     return "\n".join(lines) + "\n"
 
 
-def report(snapshot: Object) -> str:
+def report(snapshot: Object, history: list[Object]) -> str:
     checklist, tasks = snapshot["checklist"], snapshot["tasks"]
     if checklist["render_version"] == 1:
         return legacy_report(snapshot)
@@ -173,7 +173,21 @@ def report(snapshot: Object) -> str:
                 *[f"    {line}" for line in checklist["summary"].splitlines()],
             ]
         )
+    lines.extend(["", "## History", ""])
+    lines.extend(
+        f"    {event['seq']} {event['kind']} {event['at']}" for event in history
+    )
     return "\n".join(lines) + "\n"
+
+
+def report_history(
+    db: sqlite3.Connection, checklist_id: str, limit: int = 20
+) -> list[Object]:
+    rows = db.execute(
+        "SELECT seq,kind,at FROM event WHERE checklist_id=? ORDER BY seq DESC LIMIT ?",
+        (checklist_id, limit),
+    ).fetchall()
+    return [dict(row) for row in reversed(rows)]
 
 
 class Store:
@@ -563,7 +577,11 @@ class Store:
                 summary=args.get("summary"),
                 render_version=2,
             )
-            report_hash = digest(report(final))
+            history = report_history(db, checklist_id, 19)
+            history.append(
+                {"seq": final["checklist"]["revision"], "kind": "finalize", "at": now}
+            )
+            report_hash = digest(report(final, history))
             db.execute(
                 "UPDATE checklist SET status='completed',closed_at=?,summary=?,render_version=2,"
                 "report_hash=? WHERE id=?",
@@ -680,7 +698,7 @@ class Store:
         checklist = snapshot["checklist"]
         checklist_id = checklist["id"]
         if format_name == "markdown":
-            content = report(snapshot)
+            content = report(snapshot, report_history(db, checklist_id))
         else:
             events = [
                 decode(row, "checklist_id")

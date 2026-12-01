@@ -10,6 +10,7 @@ from uuid import UUID
 from platformdirs import user_data_path
 
 from .core import FILE_LIMIT, Failure, Store
+from .doctor import diagnose
 from .projection import publish
 from .server import create_server
 
@@ -23,7 +24,7 @@ def project_uuid(value: str) -> str:
     raise argparse.ArgumentTypeError("expected a lowercase canonical UUID")
 
 
-def database_path(root: Path, project_id: str) -> Path:
+def database_path(root: Path, project_id: str, *, create: bool = True) -> Path:
     root = Path(os.path.abspath(root.expanduser()))
     directory = root / "projects" / project_id
     path = directory / "checklist.sqlite3"
@@ -38,9 +39,10 @@ def database_path(root: Path, project_id: str) -> Path:
         raise Failure(
             "E_STORAGE", "Symlinks and junctions are not supported in database paths"
         )
-    root.mkdir(parents=True, mode=0o700, exist_ok=True)
-    directory.parent.mkdir(mode=0o700, exist_ok=True)
-    directory.mkdir(mode=0o700, exist_ok=True)
+    if create:
+        root.mkdir(parents=True, mode=0o700, exist_ok=True)
+        directory.parent.mkdir(mode=0o700, exist_ok=True)
+        directory.mkdir(mode=0o700, exist_ok=True)
     if sys.platform != "win32":
         for candidate in private_paths:
             try:
@@ -80,12 +82,26 @@ def main() -> None:
     )
     projection = commands.add_parser("project")
     projection.add_argument("--checklist-id", required=True, type=project_uuid)
+    commands.add_parser("doctor")
     args = parser.parse_args()
     if args.project_id is None:
         parser.error("--project-id or CHECKLIST_PROJECT_ID is required")
     if os.name != "nt":
         os.umask(0o077)
     try:
+        if args.command == "doctor":
+            result = diagnose(
+                database_path(args.data_dir, args.project_id, create=False),
+                args.project_id,
+            )
+            print(json.dumps(result, sort_keys=True))
+            if (
+                result["storage"] != "ok"
+                or result["projection_stale"]
+                or not result["write_permissions"]
+            ):
+                raise SystemExit(1)
+            return
         store = Store(database_path(args.data_dir, args.project_id), args.project_id)
         if args.command == "project":
             print(publish(store, args.checklist_id))

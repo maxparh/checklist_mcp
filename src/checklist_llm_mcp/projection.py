@@ -2,15 +2,28 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .core import FILE_LIMIT, Failure, Store, report
+from .core import FILE_LIMIT, Failure, Store, report, report_history
+
+
+def matches(destination: Path, content: dict[str, bytes]) -> bool:
+    if destination.is_symlink() or destination.is_junction():
+        return False
+    for name, data in content.items():
+        path = destination / name
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != len(data):
+            return False
+        if path.read_bytes() != data:
+            return False
+    return True
 
 
 def publish(store: Store, checklist_id: str) -> Path:
     with store.transaction(write=False) as db:
         snapshot = store.snapshot(db, checklist_id)
         document = store.export(db, snapshot, "json", FILE_LIMIT)
+        history = report_history(db, checklist_id)
     content = {
-        "report.md": report(snapshot).encode("utf-8"),
+        "report.md": report(snapshot, history).encode("utf-8"),
         "state.json": document["content"].encode("utf-8"),
     }
     parent = store.path.parent
@@ -20,21 +33,6 @@ def publish(store: Store, checklist_id: str) -> Path:
             raise Failure("E_STORAGE", "Unsafe projection path")
         parent.mkdir(mode=0o700, exist_ok=True)
     destination = parent / str(document["revision"])
-
-    def matches() -> bool:
-        if destination.is_symlink() or destination.is_junction():
-            return False
-        for name, data in content.items():
-            path = destination / name
-            if (
-                path.is_symlink()
-                or not path.is_file()
-                or path.stat().st_size != len(data)
-            ):
-                return False
-            if path.read_bytes() != data:
-                return False
-        return True
 
     with TemporaryDirectory(dir=parent) as temporary:
         staging = Path(temporary) / "projection"
@@ -47,6 +45,6 @@ def publish(store: Store, checklist_id: str) -> Path:
         try:
             staging.rename(destination)
         except OSError:
-            if not matches():
+            if not matches(destination, content):
                 raise
     return destination

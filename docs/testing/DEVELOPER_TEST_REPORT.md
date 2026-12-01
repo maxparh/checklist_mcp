@@ -29,3 +29,9 @@ Windows, CPython 3.14.10: `uv sync --locked --extra dev --no-editable`
 включая оба stdio lifecycle; `ruff check src tests`, `ruff format --check src tests`
 и strict mypy прошли. `uv build --out-dir tmp/developer-dist` собрал sdist и
 wheel. GitHub Actions не запускался.
+
+Повтор с регрессиями гейта (`--basetemp=tmp/dev-gate-fixed`): 7 passed.
+Чистый wheel использован для stdio и сервиса; проверены отказы при
+`pending`, `in_progress`, `blocked`, `failed`, попытке required skip,
+неудовлетворённой зависимости, отсутствии метода или evidence, а также
+запрет финализации после `reset`.

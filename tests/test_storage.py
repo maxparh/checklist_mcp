@@ -150,3 +150,55 @@ def test_replan_preserves_obligations_and_records_removal(tmp_path):
     deletion = next(item for item in delta if item["id"] == "T-002")
     assert deletion["before"]["required"] is False
     assert deletion["after"] is None
+
+
+@pytest.mark.parametrize("outcome", ["blocked", "failed"])
+def test_finalize_refuses_unsuccessful_required_task_and_reset_is_abandonment(
+    tmp_path, outcome
+):
+    store = Store(tmp_path / "checklist.sqlite3", str(uuid4()))
+    initial = store.call(
+        "checklist_llm",
+        {
+            "action": "init",
+            "request_id": str(uuid4()),
+            "expect_revision": 0,
+            "goal": "Check the completion gate",
+            "start": True,
+            "plan": [task("required")],
+        },
+    )["state"]
+    target = {"checklist_id": initial["checklist_id"]}
+
+    def at(revision, **fields):
+        return {
+            **target,
+            "request_id": str(uuid4()),
+            "expect_revision": revision,
+            **fields,
+        }
+
+    store.call(
+        "checklist_update",
+        at(1, action="start", task_id="T-001", method="Inspect evidence"),
+    )
+    if outcome == "blocked":
+        store.call(
+            "checklist_update",
+            at(2, action="block", task_id="T-001", reason="Missing dependency"),
+        )
+    else:
+        store.call(
+            "checklist_complete",
+            at(2, outcome="failed", task_id="T-001", result="Check failed"),
+        )
+    assert not store.call("checklist_next", {**target, "max_tasks": 3})["done"]
+    with pytest.raises(Failure) as denied:
+        store.call("checklist_finalize", at(3))
+    assert denied.value.payload["details"]["blocking"] == [
+        {"id": "T-001", "status": outcome}
+    ]
+    reset = store.call("checklist_llm", at(3, action="reset", reason="Cancel work"))
+    assert reset["state"]["status"] == "abandoned"
+    with pytest.raises(Failure, match="Closed checklist is immutable"):
+        store.call("checklist_finalize", at(4))

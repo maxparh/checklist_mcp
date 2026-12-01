@@ -146,6 +146,18 @@ def test_stdio_lifecycle(tmp_path, mode):
                 "E_DEPENDENCY",
                 **at_revision(action="start", task_id=ids[1], method="Review"),
             )
+            await call(
+                client,
+                "checklist_update",
+                "E_INPUT",
+                **at_revision(action="start", task_id=ids[0]),
+            )
+            await call(
+                client,
+                "checklist_complete",
+                "E_STATE",
+                **at_revision(task_id=ids[0], outcome="skipped", reason="Bypass"),
+            )
             first = await call(
                 client,
                 "checklist_update",
@@ -154,6 +166,13 @@ def test_stdio_lifecycle(tmp_path, mode):
                 ),
             )
             revision = first["state"]["revision"]
+            await call(client, "checklist_finalize", "E_FINALIZE", **at_revision())
+            await call(
+                client,
+                "checklist_complete",
+                "E_INPUT",
+                **at_revision(task_id=ids[0], outcome="completed", result="Checked"),
+            )
             await call(
                 client,
                 "checklist_update",

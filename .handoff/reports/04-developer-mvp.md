@@ -8,11 +8,11 @@ stdio и транзакционный `replan`. Replan сохраняет обя
 
 Добавлены `uv.lock`, workflow CI для трёх ОС и трёх версий Python и
 регрессии для replan и границы импортов. Windows: сборка, установка из
-lock, пять тестов (включая stdio modern/legacy), Ruff для продукта и
+lock, семь тестов (включая stdio modern/legacy), Ruff для продукта и
 mypy прошли. См. [прогон](../../docs/testing/DEVELOPER_TEST_REPORT.md) и
 [матрицу реализации](../../docs/testing/MVP_REQUIREMENTS_TRACEABILITY.md).
 
-Следующий блок Developer: закончить тесты гейта, затем импорт/CLI
+Следующий блок Developer: импорт/CLI
 и валидацию истории, проекции и `doctor`, HTTP и проверки изоляции.
 Не завершены канонический Markdown, расширенная надёжность SQLite,
 бюджеты wire и полевые сценарии harness. Независимую приёмку пока

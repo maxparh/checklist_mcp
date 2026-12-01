@@ -1,0 +1,154 @@
+{
+  "schema_version": "handoff/state/1",
+  "project": "checklist-llm-mcp",
+  "updated_at": "2026-12-01T17:00:43Z",
+  "updated_by": "architect",
+  "current_role": "architect",
+  "current_stage": "architecture-recovery",
+  "next_role": "architect",
+  "next_action": "Получить разрешение владельца на первый локальный baseline-коммит, затем обработать ARCH-REV-001–011. Developer ожидает.",
+  "architecture_recovery": {
+    "status": "blocked",
+    "diagnosis": ".handoff/WORKLOG.md",
+    "baseline_commit": null,
+    "baseline_candidate_count": 34,
+    "blocker": "Ожидается разрешение владельца на локальный baseline до изменения архитектуры."
+  },
+  "architecture_review": {
+    "decision": "REJECTED",
+    "review": "docs/review/ARCHITECTURE_REVIEW.md",
+    "traceability": "docs/review/REQUIREMENTS_TRACEABILITY.md",
+    "issues": "docs/review/ARCHITECTURE_ISSUES.md",
+    "walkthrough": "docs/review/SCENARIO_WALKTHROUGH.md",
+    "report": ".handoff/reports/01b-architecture-review.md",
+    "blockers": ["ARCH-REV-001", "ARCH-REV-002", "ARCH-REV-003", "ARCH-REV-004", "ARCH-REV-005"],
+    "counts": {"CRITICAL": 0, "HIGH": 5, "MEDIUM": 4, "LOW": 1, "SUGGESTION": 0},
+    "scenario_count": 12
+  },
+  "architecture_review_iteration_2": {
+    "decision": "REJECTED",
+    "status": "completed",
+    "revision_artifacts_present": false,
+    "review": "docs/review/ARCHITECTURE_REVIEW_02.md",
+    "matrix": "docs/review/ISSUE_VERIFICATION_MATRIX.md",
+    "report": ".handoff/reports/01d-architecture-review.md",
+    "counts": {"VERIFIED_RESOLVED": 0, "PARTIALLY_RESOLVED": 0, "UNRESOLVED": 10, "ACCEPTED_DEFERRED": 0},
+    "blockers": ["ARCH-REV-001", "ARCH-REV-002", "ARCH-REV-003", "ARCH-REV-004", "ARCH-REV-005"],
+    "new_issues": ["ARCH-REV-011"],
+    "scores": {"iteration_1_average": 6.33, "iteration_2_average": 6.33}
+  },
+  "decisions": [
+    {"id": "ADR-001", "title": "Runtime: Python >=3.12, uv, CI-матрица", "status": "accepted", "file": "docs/adr/ADR-001-runtime-and-python.md"},
+    {"id": "ADR-002", "title": "Версии MCP-протокола (2026-07-28 + legacy) и sessionless-состояние", "status": "accepted", "file": "docs/adr/ADR-002-protocol-versions.md"},
+    {"id": "ADR-003", "title": "FastMCP 4.2.6 как интерфейсный слой, ядро без фреймворка", "status": "accepted", "file": "docs/adr/ADR-003-fastmcp-version.md"},
+    {"id": "ADR-004", "title": "SQLite как единственный источник достоверности + проекции", "status": "accepted", "file": "docs/adr/ADR-004-storage-sqlite.md"},
+    {"id": "ADR-005", "title": "8 MCP-инструментов и стратегия минимизации контекста", "status": "accepted", "file": "docs/adr/ADR-005-tool-surface.md"},
+    {"id": "ADR-006", "title": "Конкурентность: WAL + BEGIN IMMEDIATE + ревизии", "status": "accepted", "file": "docs/adr/ADR-006-concurrency.md"},
+    {"id": "ADR-007", "title": "Инструкции агенту: instructions + ресурс-политика + next_hint", "status": "accepted", "file": "docs/adr/ADR-007-agent-directives.md"},
+    {"id": "ADR-008", "title": "Markdown-отчёт как чистая функция снимка", "status": "accepted", "file": "docs/adr/ADR-008-markdown-report.md"},
+    {"id": "ADR-009", "title": "Безопасность stdio и Streamable HTTP", "status": "accepted", "file": "docs/adr/ADR-009-http-security.md"},
+    {"id": "ADR-010", "title": "Распространение uvx/pipx и сниппеты шести harness (можно проверить прототипом)", "status": "accepted", "file": "docs/adr/ADR-010-distribution.md"}
+  ],
+  "experiments": {
+    "dir": "tmp/research",
+    "results": [
+      {"id": "E1", "hypothesis": "FastMCP-адаптер: structuredContent + TextContent, ToolError, плоские схемы, ресурсы, instructions, stdio-процесс", "result": "confirmed", "evidence": "tmp/research/probe_client.py; протокол 2026-07-28 in-memory и stdio"},
+      {"id": "E2", "hypothesis": "SQLite WAL + BEGIN IMMEDIATE даёт 0 потерь при 16 потоках и 8 процессах; os.replace на Windows падает при открытом файле", "result": "confirmed", "evidence": "tmp/research/sqlite_result.json"},
+      {"id": "E3", "hypothesis": "Компактные схемы и снимки волн экономят контекст", "result": "confirmed", "evidence": "tmp/research/budget_result.txt"},
+      {"id": "E4", "hypothesis": "HTTP: 401 без токена, 403 на чужой Origin (до авторизации), /health без auth", "result": "confirmed", "evidence": "tmp/research/http_result.txt"},
+      {"id": "E5", "hypothesis": "slugify project_key безопасен, ACTIVE работает", "result": "confirmed", "evidence": "tmp/research/projects_result.txt"}
+    ]
+  },
+  "files": {
+    "agents": "AGENTS.md",
+    "requirements": "docs/PROJECT.md",
+    "architecture": "docs/ARCHITECTURE.md",
+    "plan": "docs/IMPLEMENTATION_PLAN.md",
+    "api": "docs/MCP_API.md",
+    "data_model": "docs/DATA_MODEL.md",
+    "compatibility": "docs/COMPATIBILITY.md",
+    "test_strategy": "docs/TEST_STRATEGY.md",
+    "adr": "docs/adr/",
+    "handoff": ".handoff/HANDOFF.md",
+    "checklist": ".handoff/CHECKLIST.md",
+    "worklog": ".handoff/WORKLOG.md",
+    "reports": ".handoff/reports/"
+  },
+  "git": {
+    "initialized": true,
+    "branch": "main",
+    "commits": 0,
+    "pushed": false,
+    "note": "git init выполнен в этапе Architect; коммитов нет. Commit/push — по решению владельца."
+  },
+  "environment": {
+    "os": "Windows 10/11 (win32)",
+    "python_system": "3.14.10",
+    "uv": "отсутствует",
+    "sandbox_venv": "tmp/research/.venv (fastmcp==4.2.6, pytest, pytest-asyncio 1.5.0, uvicorn, httpx)"
+  },
+  "version_pins": {
+    "fastmcp": "4.2.6",
+    "mcp": "2.3.0 (транзитивно)",
+    "pydantic": ">=2.12,<3",
+    "pydantic-settings": ">=2.7,<3",
+    "pytest": ">=8,<10",
+    "pytest-asyncio": ">=1.0",
+    "ruff": "0.17.6 (dev)",
+    "mypy": "2.4.1 (dev)",
+    "uvicorn": ">=0.35",
+    "python": ">=3.12"
+  },
+  "harness_levels": {
+    "legend": "documented — только по официальной документации; prototype-tested — наша симуляция; verified — реальный запуск (пока нет ни для одного)",
+    "codex": "documented",
+    "opencode": "documented",
+    "claude_code": "documented",
+    "deepseek_harness": "documented",
+    "hermes": "documented",
+    "pi": "documented"
+  },
+  "open_questions": [
+    "Лицензия продукта: предполагается MIT — подтвердить владельцу.",
+    "Публикация в PyPI/репозиторий — запрещена до явного разрешения; Documentator проверяет перед публикацией.",
+    "Ресурсы в Codex и Claude Code: нужна ручная проверка Reviewer (нам они не критичны — политика в instructions).",
+    "Совместимость шести harness — статус documented, нужен прототип в реальных harness (Reviewer).",
+    "Политика рекламы (PR) — вне этапа Architect."
+  ],
+  "warnings": [
+    "Не использовать PowerShell -replace/-ireplace для массовых правок файлов — был инцидент с обнулением docs/IMPLEMENTATION_PLAN.md (восстановлен).",
+    "Минимум 6-8 вызовов harness на всё остальное — время и токены."
+  ],
+  "tasks": [
+    {"id": "T-A-00", "title": "Инициализация директории и артефактов передачи", "status": "completed", "artifact": "AGENTS.md, .gitignore, .gitattributes, .handoff/WORKLOG.md"},
+    {"id": "T-A-01", "title": "Исследование спецификации MCP", "status": "completed", "artifact": "docs/COMPATIBILITY.md §1, ADR-002"},
+    {"id": "T-A-02", "title": "Исследование FastMCP 4", "status": "completed", "artifact": "docs/COMPATIBILITY.md §2, ADR-003"},
+    {"id": "T-A-03", "title": "Исследование шести harness", "status": "completed", "artifact": "docs/COMPATIBILITY.md §3-§8"},
+    {"id": "T-A-04", "title": "Матрица совместимости", "status": "completed", "artifact": "docs/COMPATIBILITY.md §9"},
+    {"id": "T-A-05", "title": "Функциональные требования", "status": "completed", "artifact": "docs/PROJECT.md §4"},
+    {"id": "T-A-06", "title": "Нефункциональные требования", "status": "completed", "artifact": "docs/PROJECT.md §5"},
+    {"id": "T-A-07", "title": "Границы MVP", "status": "completed", "artifact": "docs/PROJECT.md §6"},
+    {"id": "T-A-08", "title": "Версии технологий", "status": "completed", "artifact": "docs/PROJECT.md §7, ADR-001"},
+    {"id": "T-A-09", "title": "Модульная архитектура + Mermaid", "status": "completed", "artifact": "docs/ARCHITECTURE.md"},
+    {"id": "T-A-10", "title": "Структура Python-пакета", "status": "completed", "artifact": "docs/ARCHITECTURE.md §5"},
+    {"id": "T-A-11", "title": "Модель данных", "status": "completed", "artifact": "docs/DATA_MODEL.md"},
+    {"id": "T-A-12", "title": "Жизненный цикл чек-листа", "status": "completed", "artifact": "docs/ARCHITECTURE.md §6.1, docs/DATA_MODEL.md §3"},
+    {"id": "T-A-13", "title": "Жизненный цикл задач", "status": "completed", "artifact": "docs/ARCHITECTURE.md §6.2, docs/DATA_MODEL.md §4"},
+    {"id": "T-A-14", "title": "MCP Tools и JSON Schema", "status": "completed", "artifact": "docs/MCP_API.md, ADR-005"},
+    {"id": "T-A-15", "title": "Механизм хранения", "status": "completed", "artifact": "ADR-004, ADR-006"},
+    {"id": "T-A-16", "title": "Восстановление и перенос состояния", "status": "completed", "artifact": "docs/ARCHITECTURE.md §7.4, docs/MCP_API.md §1,§8"},
+    {"id": "T-A-17", "title": "Markdown-отчёт", "status": "completed", "artifact": "ADR-008"},
+    {"id": "T-A-18", "title": "Обработка ошибок", "status": "completed", "artifact": "docs/ARCHITECTURE.md §9"},
+    {"id": "T-A-19", "title": "Конкурентный доступ", "status": "completed", "artifact": "ADR-006"},
+    {"id": "T-A-20", "title": "Безопасность файловых операций и HTTP", "status": "completed", "artifact": "ADR-009"},
+    {"id": "T-A-21", "title": "Распространение uv/uvx", "status": "completed", "artifact": "ADR-010, docs/COMPATIBILITY.md §10"},
+    {"id": "T-A-22", "title": "Стратегия тестирования", "status": "completed", "artifact": "docs/TEST_STRATEGY.md"},
+    {"id": "T-A-23", "title": "План реализации", "status": "completed", "artifact": "docs/IMPLEMENTATION_PLAN.md"},
+    {"id": "T-A-24", "title": "Критерии приёмки", "status": "completed", "artifact": "docs/PROJECT.md §8"},
+    {"id": "T-A-25", "title": "Архитектурные эксперименты E1-E5", "status": "completed", "artifact": "tmp/research/, docs/COMPATIBILITY.md §11"},
+    {"id": "T-A-26", "title": "Отчёт для Developer и передача состояния", "status": "completed", "artifact": ".handoff/reports/01-architect.md, .handoff/HANDOFF.md"},
+    {"id": "T-AR-01", "title": "Инвентаризация базиса и сверка официальных источников", "status": "completed", "artifact": ".handoff/WORKLOG.md"},
+    {"id": "T-AR-02", "title": "Анализ, трассировка и walkthrough", "status": "completed", "artifact": "docs/review/"},
+    {"id": "T-AR-03", "title": "Решение, проверка артефактов и передача", "status": "completed", "artifact": ".handoff/reports/01b-architecture-review.md, .handoff/HANDOFF.md"}
+  ]
+}

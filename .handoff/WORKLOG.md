@@ -1,0 +1,243 @@
+# WORKLOG — журнал работы над Checklist LLM MCP
+
+Формат записи: см. `AGENTS.md` §4. Записи в хронологическом порядке (новые — в конце).
+Время — UTC, ISO-8601.
+
+---
+
+## 2026-12-01T00:00:00Z | architect | Инициализация рабочей директории и артефактов передачи состояния
+
+- task_id: T-A-00
+- files_changed:
+  - `AGENTS.md` (создан)
+  - `.gitignore` (создан)
+  - `.gitattributes` (создан)
+  - `.handoff/CHECKLIST.md` (создан)
+  - `.handoff/WORKLOG.md` (создан, этот файл)
+  - `tmp/research/pyproject.toml` (создан — временная площадка экспериментов)
+- method: осмотр директории (`Get-ChildItem -Force`), проверка версий (`python --version` → 3.14.10,
+  `git --version` → 2.56.1.windows.1), проверка Git (`git status` → `fatal: not a git repository`),
+  проверка наличия `uv`/`uvx` (`where.exe uv` → не найдено).
+- checks:
+  - `Get-ChildItem -Force` → директория пуста.
+  - `git status` → репозиторий не инициализирован. Git-операции не выполнялись.
+  - `where.exe uv` → uv локально отсутствует (исследование uv ведётся по документации/индексам пакетов).
+- result: done
+- next: T-A-01 — исследование спецификации MCP (уже загружены `modelcontextprotocol.io/specification/latest`
+  и страницы 2026-07-28: `server/tools`, `basic/transports/stdio`, `basic/transports/streamable-http`).
+
+## 2026-12-01T00:05:00Z | architect | Исследование MCP-спецификации, FastMCP 4 и шести harness (сбор первичных данных)
+
+- task_id: T-A-01, T-A-02, T-A-03
+- files_changed: [`.handoff/WORKLOG.md`]
+- method: загрузка официальной документации через `webfetch` и `websearch`, проверка индексов пакетов через
+  PyPI JSON API (`pypi.org/pypi/<pkg>/json`) и `pip index versions`. Официальные источники:
+  - `modelcontextprotocol.io/specification/latest` → актуальная ревизия **2026-07-28**
+    (schema.ts: `github.com/modelcontextprotocol/specification/blob/main/schema/2026-07-28/schema.ts`).
+  - `modelcontextprotocol.io/specification/2026-07-28/server/tools`, `.../basic/transports/stdio`,
+    `.../basic/transports/streamable-http`, `modelcontextprotocol.io/extensions/skills/overview`
+    (SEP-2640 — Final), список схем репозитория (2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25, 2026-07-28, draft).
+  - `gofastmcp.com/docs/*` (welcome, what's-new, installation, servers/server, servers/tools, servers/resources,
+    servers/testing, deployment/running-server, deployment/http, cli/install-mcp).
+  - `developers.openai.com/codex/mcp`; `opencode.ai/docs/mcp-servers`;
+    `code.claude.com/docs/en/mcp`; `github.com/deepseek-ai/deepseek-harness` (`docs/subsystems/mcp.md`,
+    `packages/mcp/mcp-client/README.md`); `docs.pi.dev/latest/mcp`; `github.com/NousResearch/hermes-agent`
+    (`website/docs/user-guide/features/mcp.md`, т.к. сайт отдаёт 403).
+- checks:
+  - `pypi.org/pypi/fastmcp/json` → 4.2.6, `requires_python=>=3.11`, зависимость `mcp==2.3.0` (через fastmcp-slim).
+  - `pypi.org/pypi/mcp/json` → 2.3.0; `pydantic` → 2.14.4; `pydantic-settings` → 2.16.3; `ruff` → 0.17.6;
+    `mypy` → 2.4.1; `uvicorn` → 0.55.0; `pytest` → 9.2.0.
+  - `pip install --dry-run fastmcp==4.2.6` → разрешаются wheels на Python 3.14 (cp314 для зависимостей, напр. rpds-py-2026.9.1).
+  - `python --version` → 3.14.10 (единственная установленная версия; `py -0p`).
+- result: partial (сбор первичных данных; анализ и оформление — следующие задачи)
+- next: финализировать ADR по версиям и протоколу; создать временное окружение `tmp/research/.venv` и проверить
+  архитектурные гипотезы (схемы инструментов, structuredContent, ресурсы, stdio e2e, конкурентность SQLite, Windows-специфика).
+
+## 2026-12-01T01:00:00Z | architect | Архитектурные эксперименты E1–E5 (FastMCP, SQLite, HTTP, бюджеты, пути)
+
+- task_id: T-A-25 (+ входные данные для T-A-01…T-A-14)
+- files_changed:
+  - `tmp/research/pyproject.toml`, `probe_server.py`, `probe_client.py`, `probe_sqlite.py`, `mp_worker.py`,
+    `probe_budget.py`, `probe_http.py`, `http_app_probe.py`, `probe_projects.py` (созданы)
+  - `tmp/research/sqlite_result.json`, `budget_result.txt`, `http_result.txt`, `projects_result.txt` (вывод экспериментов)
+- method: временный venv `tmp/research/.venv` (Python 3.14.10) с `fastmcp==4.2.6`, `pytest`, `pytest-asyncio`,
+  `uvicorn`, `httpx`; скрипты запускались `.\.venv\Scripts\python.exe <script>`.
+  - E1: in-memory `Client(transport=mcp)` + subprocess `PythonStdioTransport` (`probe_client.py`).
+  - E2: 16 потоков × 50 и 8 процессов × 25 RMW-транзакций `BEGIN IMMEDIATE` на одном файле; `PRAGMA integrity_check`;
+    `os.replace` при открытом дескрипторе на Windows.
+  - E3: генерация схем «verbose»/«compact» и оценка размеров ответов (`probe_budget.py`).
+  - E4: uvicorn + FastMCP http_app с `StaticTokenVerifier` и `host_origin_protection=True`; HTTP-запросы httpx.
+  - E5: slugify/containment `project_key`, неявный `ACTIVE`, поиск VCS-корня.
+- checks (реальные результаты):
+  - E1: in-memory и stdio-процесс согласовали протокол `2026-07-28`; `structured_content=True`,
+    `text == structured JSON`, `error_is_error=True` (`ToolError`), `has_ref_in_schemas=False`, `instructions_match=True`,
+    ресурсы и шаблоны `checklist://…` читаются; неизвестный id отчёта → ошибка чтения.
+  - E2: 800/800 и 200/200 инкрементов без потерь, `integrity_check=ok`; `os.replace` → `PermissionError [WinError 5]`
+    при открытом дескрипторе, после закрытия — ok.
+  - E3: verbose-схема 1076 симв. / ~380 против compact 660 / ~281; волна ~204 симв.; полный снимок 26 задач ~14 977 симв.
+  - E4: без токена 401 (`WWW-Authenticate: Bearer`), чужой Origin 403 (даже без токена — guard раньше auth),
+    с токеном FastMCP-клиент — `tools/list` + `call_tool` ok; `/health` 200.
+  - E5: `../`, `CON`, `NUL`, кириллица корректно slugify; выхода за пределы `data_dir` нет; `ACTIVE` заменяется.
+- result: done
+- next: оформить `docs/PROJECT.md` (ниж. §§), `docs/ARCHITECTURE.md`, ADR-001…010, затем `docs/MCP_API.md`, `docs/DATA_MODEL.md`,
+  `docs/COMPATIBILITY.md`, `docs/TEST_STRATEGY.md`, `docs/IMPLEMENTATION_PLAN.md`.
+
+## 2026-12-01T02:30:00Z | architect | Директивные документы: PROJECT, ARCHITECTURE, ADR-001…010, DATA_MODEL, MCP_API, TEST_STRATEGY, COMPATIBILITY
+
+- task_id: T-A-04, T-A-05…T-A-12, T-A-14, T-A-18, T-A-19, T-A-20, T-A-22
+- files_changed:
+  - `docs/PROJECT.md` (создан; FR-01…FR-34, NFR-01…NFR-14, границы MVP, AC-01…AC-12)
+  - `docs/ARCHITECTURE.md` (создан; C4-контекст, компоненты, структура пакета, lifecycle-диаграммы, процессы)
+  - `docs/adr/README.md`, `ADR-001…ADR-010` (созданы)
+  - `docs/DATA_MODEL.md` (ER, перечисления, матрица переходов, planner, события, DDL v1, инварианты)
+  - `docs/MCP_API.md` (8 инструментов, схемы, коды ошибок, ресурсы, `instructions`, контрактные тесты)
+  - `docs/TEST_STRATEGY.md`, `docs/COMPATIBILITY.md` (матрица harness × возможности с уровнями достоверности)
+- method: оформлено на основе исследования и экспериментов E1–E5; сверка с `docs/COMPATIBILITY.md` вместо
+  произвольных утверждений; `git init -b main` (без коммитов и push) для фиксации состояния.
+- checks:
+  - `git status --short` → файлы присутствуют как untracked; репозиторий инициализирован, коммитов нет.
+  - Внутренняя согласованность проверена чтением: FR-22 (8 инструментов) ↔ ADR-005 ↔ MCP_API §1–§8 ↔ TEST_STRATEGY §2.
+  - Известный дефект: в нескольких местах требований до правки было 6 инструментов (исправлено на 8).
+- result: partial (остались: IMPLEMENTATION_PLAN, HANDOFF/STATE, отчёт 01-architect, финальные проверки)
+- next: `docs/IMPLEMENTATION_PLAN.md`, `.handoff/STATE.json`, `.handoff/HANDOFF.md`, `.handoff/reports/01-architect.md`.
+
+## 2026-12-01T03:10:00Z | architect | План реализации, проверка Mermaid, восстановление IMPLEMENTATION_PLAN.md
+
+- task_id: T-A-09, T-A-23
+- files_changed:
+  - `docs/IMPLEMENTATION_PLAN.md` (создан; D-01…D-17, граф, вехи, риски)
+  - `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md` (исправлены Mermaid-диаграммы по результатам рендера)
+  - `.gitignore` (добавлен `__pycache__/`/`*.pyc` — артефакты экспериментов)
+- method:
+  - Проверка всех Mermaid-блоков рендером через `https://mermaid.ink/svg/<base64url>` из `execute`.
+  - Попытка массовой правки `IMPLEMENTATION_PLAN.md` через PowerShell `-replace` **испортила файл**
+    (файл обнулился; ошибка: «аргумент для -replace должен быть только один» из-за массива строк).
+    Файл восстановлен полной перезаписью тем же содержанием. Урок: не использовать `-replace` с
+    PowerShell-переменными; массовые правки — через инструменты редактирования или Python-скрипты.
+- checks:
+  - Mermaid: 10 блоков; после правок — `ARCHITECTURE#1,2,3,6,7`, `DATA_MODEL#1`, `IMPLEMENTATION_PLAN#1` → HTTP 200.
+    `ARCHITECTURE#5` (sequence) и `TEST_STRATEGY#1` нужно перепроверить (правка и 503 у mermaid.ink).
+  - `Get-Item docs\IMPLEMENTATION_PLAN.md` → 0 байт после сбоя → восстановлен (полная перезапись).
+- result: partial
+- next: перепроверить оставшиеся диаграммы; создать STATE.json, HANDOFF.md, отчёт 01-architect.md.
+
+## 2026-12-01T04:00:00Z | architect | Правка всех Mermaid-диаграмм с проверкой валидности; STATE.json
+
+- task_id: T-A-09, T-A-26
+- files_changed: `docs/ARCHITECTURE.md` (sequence-диаграмма), `docs/DATA_MODEL.md` (ER-диаграмма),
+  `docs/IMPLEMENTATION_PLAN.md` (повторная запись: восстановление после порчи), `.handoff/STATE.json` (создан),
+  `tmp/research/{mmdc_adapter.py,fix_er.py,fix_seq.py}` (проверочные скрипты)
+- method:
+  - Установлен локальный рендерер `@mermaid-js/mermaid-cli@11` в `tmp/research/.mmdc` (Node v26, npm 11).
+  - Запущен локальный `mermaid.ink`-совместимый ASGI-адаптер (`tmp/research/mmdc_adapter.py`, uvicorn :8899),
+    рендер всех диаграмм через `execute`.
+  - Выяснено, что `mermaid.ink` и `mmdc` (mermaid 11.x) дают одинаковые ошибки парсинга.
+  - Исправлено: sequence-диаграмма — многострочные тексты сообщений через `<br/>` (точки с запятой вне `()` —
+    ошибка парсера); ER-диаграмма — убраны кавычки/`<br/>`/дефисы из типов атрибутов; `IMPLEMENTATION_PLAN.md`
+    восстановлен повторной записью (см. предыдущую запись), затем перезаписан версией с исправленной диаграммой.
+- checks:
+  - local mermaid.ink (mmdc 11): ARCH#1..#7 (flowchart-v2, stateDiagram, sequence), DATA#1 (er), PLAN#1
+    (flowchart-v2), TEST#1 (flowchart-v2) → **все HTTP 200**.
+  - remote mermaid.ink: первые прогоны также 200 для flowchart/state после правок; sequence — исправлена
+    (проверено локальным рендерером идентичной версии mermaid).
+  - `json.load(.handoff/STATE.json)` → ok; 27 задач, 26 completed.
+- result: done
+- next: HANDOFF.md и отчёт `01-architect.md`.
+
+## 2026-12-01T04:40:00Z | architect | Завершение этапа: HANDOFF, STATE, отчёт 01-architect, финальные проверки
+
+- task_id: T-A-26
+- files_changed: `.handoff/STATE.json` (T-A-26 → completed, next_role=developer), `.handoff/HANDOFF.md`,
+  `.handoff/reports/01-architect.md`, `.handoff/CHECKLIST.md` (все T-A → done; этап 2–4 в ожидании),
+  `.handoff/WORKLOG.md`
+- method:
+  - Созданы STATE.json (проверен `json.load`), HANDOFF.md, reports/01-architect.md.
+  - Проверка целостности: подсчёт строк всех md/json; поиск символа замены (U+FFFD) в docs/ — 0; поиск
+    разделителей `---` без обрамляющих пустых строк — нет.
+  - Удалён `tmp/research/.mmdc/node_modules` (артефакт локального рендерера, не является исходником).
+- checks:
+  - `STATE.json` → valid JSON, 27 задач (26 completed, T-A-26 → completed после записи).
+  - `Select-String '�'` по `docs/**` → 0 совпадений.
+  - Mermaid: все 10 блоков → HTTP 200 (локальный mmdc 11 = mermaid 11.x) и remote mermaid.ink.
+  - Git: `git init -b main`, 0 коммитов, push не выполнялся.
+- result: done
+- next: роль Developer — старт с D-01 по `.handoff/HANDOFF.md` §12.
+
+### 2026-12-01T16:34:15Z | architecture_reviewer | Инвентаризация и проверка первичных источников
+- task_id: T-AR-01
+- files_changed: [`.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`, `.handoff/WORKLOG.md`]
+- method: `read` проектных документов и записей передачи, `Get-Content` ADR и raw-выводов; официальный веб через `webfetch` и `execute`/`fetch`, извлечение метаданных окружения.
+- checks: `git status --short --branch --ignored` → `main`, 0 коммитов, документы untracked, `tmp/` ignored; `git remote -v` → пусто; поиск → HTTP 403, прямые официальные страницы MCP, FastMCP и шести harness доступны; локально Python 3.14.10, FastMCP 4.2.6, SDK 2.3.0.
+- result: done
+- next: T-AR-02 — сверить правила и сценарии; уточнить границы прототипных доказательств.
+
+### 2026-12-01T16:39:49Z | architecture_reviewer | Архитектурный анализ и walkthrough
+- task_id: T-AR-02
+- files_changed: [`docs/review/ARCHITECTURE_REVIEW.md`, `docs/review/REQUIREMENTS_TRACEABILITY.md`, `docs/review/ARCHITECTURE_ISSUES.md`, `docs/review/SCENARIO_WALKTHROUGH.md`, `.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`, `.handoff/WORKLOG.md`]
+- method: сверка FR/AC с API, матрицами переходов, DDL, ADR и планом; моделирование 12 сценариев; повтор E1 на существующем venv без записи байткода.
+- checks: `tmp/research/.venv/Scripts/python.exe -B tmp/research/probe_client.py` → два пробных инструмента, modern stdio и in-memory, JSON/structured совпали, ошибка enum без `E_INPUT`; E2–E5 прочитаны, не перезапускались. `git status --short --branch` → `main`, 0 коммитов.
+- result: done
+- next: T-AR-03 — итоговый отчёт, проверка ссылок/счётчиков, передача Architect.
+
+### 2026-12-01T16:41:13Z | architecture_reviewer | Решение REJECTED и передача Architect
+- task_id: T-AR-03
+- files_changed: [`.handoff/reports/01b-architecture-review.md`, `.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`, `.handoff/WORKLOG.md`]
+- method: `patch` для отчёта и передачи; проверка артефактов встроенным Python-скриптом через `python -B -`.
+- checks: валидный STATE, роль Architect, пять артефактов, пути относительных ссылок, 10 уникальных замечаний и согласованные счётчики, 12 сценариев, 12 оценок (средняя 6,33); `git status --short --branch --ignored` → `main`, 0 коммитов, документы untracked, `tmp/` ignored; `git remote -v` → пусто.
+- result: done
+- next: Architect устраняет ARCH-REV-001–005 и передаёт документы на повторную архитектурную приёмку.
+
+### 2026-12-01T16:55:50Z | architecture_reviewer | Контрольная сверка базиса итерации 2
+- task_id: T-AR2-01, T-AR2-02, T-AR2-03
+- files_changed: [`docs/review/ARCHITECTURE_REVIEW_02.md`, `docs/review/ISSUE_VERIFICATION_MATRIX.md`, `.handoff/reports/01d-architecture-review.md`, `.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`, `.handoff/WORKLOG.md`]
+- method: поиск трёх файлов редакции через `Get-ChildItem -Force -Recurse`; сверка `resume` по API и архитектуре; исполнение SQL из модели через `python -B -` и SQLite `:memory:`.
+- checks: файлы редакции не найдены; `git status --short --branch --ignored` → `main`, без коммитов; `git worktree list` → одна рабочая копия; `git ls-files`, `git show-ref`, `git remote -v` → пусто; вторая строка batch → `SQLITE_CONSTRAINT_UNIQUE`.
+- result: done
+- next: Architect предоставляет базис редакции 02 и закрывает ARCH-REV-001–005 по матрице; затем повторная приёмка.
+
+### 2026-12-01T17:00:43Z | architect | Диагностика рабочей копии и подготовка базиса
+- task_id: T-AR3-01
+- files_changed: [`.handoff/WORKLOG.md`, `.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`]
+- method: `Get-Location`, `git rev-parse --show-toplevel`, `git status --short --branch --ignored`, `git ls-files`, `git worktree list`, `git show-ref`, `git reflog --all`, `git stash list`, `git fsck --full`, `git remote`; рекурсивный поиск трёх файлов; чтение обоих независимых ревью и реестра; проверка кандидатов через `Select-String` и ручная проверка совпадений; запуск исходного DDL через `python -B -`.
+- checks: рабочая директория совпадает с корнем Git (`<workspace>`); единственный worktree, `main`, 0 коммитов, пустые индекс, refs, reflog, stash и remotes; `git fsck --full` сообщает отсутствие refs без найденных объектов ревизии. Три обязательных артефакта не найдены в проектных и временных каталогах. Контракт по-прежнему содержит `allow_failed` и waiver для required, DDL — `UNIQUE (checklist_id, client_ref)` на задаче. Python 3.14.10 / SQLite 3.50.4: первая строка batch вставлена, вторая дала `SQLITE_CONSTRAINT_UNIQUE`. Из четырёх совпадений при сканировании 34 кандидатов все оказались упоминаниями HTTP bearer; проверенные шаблоны ключей, паролей, локальных пользовательских путей, email и телефонов явных значений не выявили. `tmp/` содержит прототипы, venv, кэш и результаты запусков; исключён из базиса.
+- result: blocked — заявленная редакция не подтверждена; вероятно, она не сохранена в этой копии либо была в недоступной рабочей копии. Точная причина не установлена. Согласование первого локального коммита необходимо до правок архитектуры, чтобы зафиксировать отклонённую редакцию.
+- next: получить разрешение владельца на baseline; затем исправлять ARCH-REV-001–011 и повторить SQL-эксперимент.
+
+Кандидаты первого локального коммита (34 файла; диагностика в существующих файлах `.handoff/` входит в базис):
+
+```text
+.gitattributes
+.gitignore
+.handoff/CHECKLIST.md
+.handoff/HANDOFF.md
+.handoff/STATE.json
+.handoff/WORKLOG.md
+.handoff/reports/01-architect.md
+.handoff/reports/01b-architecture-review.md
+.handoff/reports/01d-architecture-review.md
+AGENTS.md
+docs/ARCHITECTURE.md
+docs/COMPATIBILITY.md
+docs/DATA_MODEL.md
+docs/IMPLEMENTATION_PLAN.md
+docs/MCP_API.md
+docs/PROJECT.md
+docs/TEST_STRATEGY.md
+docs/adr/ADR-001-runtime-and-python.md
+docs/adr/ADR-002-protocol-versions.md
+docs/adr/ADR-003-fastmcp-version.md
+docs/adr/ADR-004-storage-sqlite.md
+docs/adr/ADR-005-tool-surface.md
+docs/adr/ADR-006-concurrency.md
+docs/adr/ADR-007-agent-directives.md
+docs/adr/ADR-008-markdown-report.md
+docs/adr/ADR-009-http-security.md
+docs/adr/ADR-010-distribution.md
+docs/adr/README.md
+docs/review/ARCHITECTURE_ISSUES.md
+docs/review/ARCHITECTURE_REVIEW.md
+docs/review/ARCHITECTURE_REVIEW_02.md
+docs/review/ISSUE_VERIFICATION_MATRIX.md
+docs/review/REQUIREMENTS_TRACEABILITY.md
+docs/review/SCENARIO_WALKTHROUGH.md
+```

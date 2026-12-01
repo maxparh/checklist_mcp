@@ -50,7 +50,7 @@ in-memory/stdio/HTTP проверены FastMCP-клиентом, это не ha
 |----------|----------|----------|
 | Актуальная версия | **4.2.6** (PyPI, `pip index versions fastmcp`) | PyPI |
 | `requires_python` | `>=3.11` | PyPI metadata |
-| Зависимость MCP SDK | `mcp==2.3.0` (через `fastmcp-slim`) | PyPI metadata |
+| Зависимость MCP SDK | `mcp>=2.3.0,<3.0.0` (через `fastmcp-slim`); E1 на 2.3.0 | PyPI metadata и E1 |
 | Ревизии протокола | Согласует handshake и `2026-07-28` на одном сервере | `whats-new` |
 | Structured output | Автоматическое `structuredContent` + `content[0].text` для `dict` | `servers/tools`; E1 |
 | Схемы | `dereference_schemas=True` по умолчанию (плоские схемы) | `servers/tools`; E1 |
@@ -222,9 +222,9 @@ stream-json` не проверялось.
 
 | Параметр | Значение | Кто задаёт |
 |----------|----------|------------|
-| `tool_timeout` | рекомендуем 120 s (наши инструменты быстрые; `finalize` с большим отчётом — до 10 s) | конфиг harness |
+| `tool_timeout` | начальная рекомендация 120 s; уточнить после E2E | конфиг harness |
 | `startup_timeout` | стандартный (10–30 s) | конфиг harness |
-| Размер ответа | `next` ≤ 4 КБ, `export` ≤ 256 КБ | сервер |
+| Размер ответа | `next` ≤4 KiB, inline содержимое `export` ≤256 KiB; выше — CLI | сервер |
 | Имя инструмента | `checklist_complete` (18 символов) — максимум | сервер |
 
 ## 11. Что проверено нашим кодом (prototype-tested)
@@ -240,11 +240,19 @@ stream-json` не проверялось.
 | Протокол 2026-07-28 в FastMCP-клиенте (in-memory и stdio) | ✔ | E1 |
 | HTTP 401/403/Origin guard | ✔ | E4 |
 | SQLite конкурентность (16 потоков, 8 процессов) | ✔ | E2 |
-| Windows `os.replace` при открытом файле | ✘ (PermissionError) → fallback | E2 |
-| Пути проекта безопасны | ✔ | E5 |
+| Windows `os.replace` при открытом файле | PermissionError; запись in-place не является атомарным fallback | E2 |
+| Исходная схема slug/ACTIVE | Прототип показывал коллизии; заменена UUID и SQL-указателем | E5 / ADR-011 |
 
-Все — на FastMCP-клиенте и синтетических клиентах, **не в реальных harness** → статус `prototype-tested`
-для нашего сервера; совместимость harness остаётся `documented`.
+Все — на FastMCP и синтетических клиентах; `prototype-tested` относится к отдельным
+примитивам, а совместимость реальных harness остаётся `documented`. Полные трассы
+E1–E5 и Mermaid локальные и игнорируются Git; [независимое ревью](review/ARCHITECTURE_REVIEW.md)
+сохраняет краткую процедуру, версии и результаты. Редакция 02 отдельно хранит
+[воспроизводимый результат DDL](review/BATCH_DDL_RESULT.md).
+
+Для разработки: `data_dir` и `project_id` должны совпадать у продолжающих работу
+harness. Один shape, JSON text fallback для legacy; точную выдачу полей и согласование
+legacy измерить на pin. Настоящий OpenCode → Codex проверяется отдельно от двух stdio
+процессов. Запуск из локального wheel на Windows/Linux, без предположения о публикации.
 
 ## 12. Источники (на 2026-12-01)
 

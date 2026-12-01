@@ -1,5 +1,7 @@
 # ADR-001: Runtime — Python 3.12+, uv, CI-матрица версий
 
+> Уточнение редакции 02: диапазон SDK, фактический lock и smoke локального wheel — [ADR-011](ADR-011-architecture-review-revision.md), п. 8.
+
 - Статус: accepted
 - Дата: 2026-12-01
 - Роль: Architect

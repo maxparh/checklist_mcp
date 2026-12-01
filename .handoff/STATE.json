@@ -1,18 +1,25 @@
 {
   "schema_version": "handoff/state/1",
   "project": "checklist-llm-mcp",
-  "updated_at": "2026-12-01T17:00:43Z",
+  "updated_at": "2026-12-01T17:19:09Z",
   "updated_by": "architect",
   "current_role": "architect",
   "current_stage": "architecture-recovery",
-  "next_role": "architect",
-  "next_action": "Получить разрешение владельца на первый локальный baseline-коммит, затем обработать ARCH-REV-001–011. Developer ожидает.",
+  "next_role": "architecture_reviewer",
+  "next_action": "Независимо проверить редакцию 02 относительно baseline, воспроизвести оба probe, перепроверить ARCH-REV-001–011. Developer ожидает.",
   "architecture_recovery": {
-    "status": "blocked",
+    "status": "completed",
+    "independent_review": "pending",
     "diagnosis": ".handoff/WORKLOG.md",
-    "baseline_commit": null,
+    "baseline_commit": "f832ba59a0ed0741b23af8f2a40bb79ff70a9441",
     "baseline_candidate_count": 34,
-    "blocker": "Ожидается разрешение владельца на локальный baseline до изменения архитектуры."
+    "checklist": "docs/review/REVISION_CHECKLIST.md",
+    "batch_ddl": "docs/review/BATCH_DDL_RESULT.md",
+    "revision": "docs/review/ARCHITECTURE_REVISION_02.md",
+    "matrix": "docs/review/ISSUE_RESOLUTION_MATRIX.md",
+    "report": ".handoff/reports/01c-architecture-revision.md",
+    "revision_ref_command": "git log -1 --format=%H -- .handoff/reports/01c-architecture-revision.md",
+    "issues_addressed_by_architect": 11
   },
   "architecture_review": {
     "decision": "REJECTED",
@@ -47,7 +54,8 @@
     {"id": "ADR-007", "title": "Инструкции агенту: instructions + ресурс-политика + next_hint", "status": "accepted", "file": "docs/adr/ADR-007-agent-directives.md"},
     {"id": "ADR-008", "title": "Markdown-отчёт как чистая функция снимка", "status": "accepted", "file": "docs/adr/ADR-008-markdown-report.md"},
     {"id": "ADR-009", "title": "Безопасность stdio и Streamable HTTP", "status": "accepted", "file": "docs/adr/ADR-009-http-security.md"},
-    {"id": "ADR-010", "title": "Распространение uvx/pipx и сниппеты шести harness (можно проверить прототипом)", "status": "accepted", "file": "docs/adr/ADR-010-distribution.md"}
+    {"id": "ADR-010", "title": "Распространение uvx/pipx и сниппеты шести harness (историческое решение)", "status": "superseded", "file": "docs/adr/ADR-010-distribution.md"},
+    {"id": "ADR-011", "title": "Строгий гейт, переносимый снимок и проверяемые мутации", "status": "accepted", "file": "docs/adr/ADR-011-architecture-review-revision.md"}
   ],
   "experiments": {
     "dir": "tmp/research",
@@ -56,7 +64,9 @@
       {"id": "E2", "hypothesis": "SQLite WAL + BEGIN IMMEDIATE даёт 0 потерь при 16 потоках и 8 процессах; os.replace на Windows падает при открытом файле", "result": "confirmed", "evidence": "tmp/research/sqlite_result.json"},
       {"id": "E3", "hypothesis": "Компактные схемы и снимки волн экономят контекст", "result": "confirmed", "evidence": "tmp/research/budget_result.txt"},
       {"id": "E4", "hypothesis": "HTTP: 401 без токена, 403 на чужой Origin (до авторизации), /health без auth", "result": "confirmed", "evidence": "tmp/research/http_result.txt"},
-      {"id": "E5", "hypothesis": "slugify project_key безопасен, ACTIVE работает", "result": "confirmed", "evidence": "tmp/research/projects_result.txt"}
+      {"id": "E5", "hypothesis": "slugify project_key и ACTIVE", "result": "historical_superseded", "evidence": "tmp/research/projects_result.txt; найденные коллизии описаны в docs/review/ARCHITECTURE_REVIEW.md"},
+      {"id": "E6", "hypothesis": "DDL допускает batch, защищает уникальность и откатывает неудачную операцию", "result": "confirmed", "evidence": "docs/review/BATCH_DDL_RESULT.md"},
+      {"id": "E7", "hypothesis": "Канонические примеры и отрицательные случаи проверяются JSON Schema", "result": "confirmed", "evidence": "docs/review/probe_mcp_schema.py"}
     ]
   },
   "files": {
@@ -77,9 +87,9 @@
   "git": {
     "initialized": true,
     "branch": "main",
-    "commits": 0,
+    "commits": 2,
     "pushed": false,
-    "note": "git init выполнен в этапе Architect; коммитов нет. Commit/push — по решению владельца."
+    "note": "Локальные baseline и редакция разрешены владельцем; baseline — родитель коммита редакции. Push не разрешён."
   },
   "environment": {
     "os": "Windows 10/11 (win32)",
@@ -89,7 +99,7 @@
   },
   "version_pins": {
     "fastmcp": "4.2.6",
-    "mcp": "2.3.0 (транзитивно)",
+    "mcp": ">=2.3.0,<3.0.0 (транзитивный диапазон; E1 на 2.3.0)",
     "pydantic": ">=2.12,<3",
     "pydantic-settings": ">=2.7,<3",
     "pytest": ">=8,<10",
@@ -149,6 +159,10 @@
     {"id": "T-A-26", "title": "Отчёт для Developer и передача состояния", "status": "completed", "artifact": ".handoff/reports/01-architect.md, .handoff/HANDOFF.md"},
     {"id": "T-AR-01", "title": "Инвентаризация базиса и сверка официальных источников", "status": "completed", "artifact": ".handoff/WORKLOG.md"},
     {"id": "T-AR-02", "title": "Анализ, трассировка и walkthrough", "status": "completed", "artifact": "docs/review/"},
-    {"id": "T-AR-03", "title": "Решение, проверка артефактов и передача", "status": "completed", "artifact": ".handoff/reports/01b-architecture-review.md, .handoff/HANDOFF.md"}
+    {"id": "T-AR-03", "title": "Решение, проверка артефактов и передача", "status": "completed", "artifact": ".handoff/reports/01b-architecture-review.md, .handoff/HANDOFF.md"},
+    {"id": "T-AR3-01", "title": "Диагностика и локальный базис", "status": "completed", "artifact": ".handoff/WORKLOG.md"},
+    {"id": "T-AR3-02", "title": "Исправления 001–005 и SQL-эксперимент", "status": "completed", "artifact": "docs/review/BATCH_DDL_RESULT.md"},
+    {"id": "T-AR3-03", "title": "Исправления 006–010, схемы и согласование документов", "status": "completed", "artifact": "docs/review/ISSUE_RESOLUTION_MATRIX.md"},
+    {"id": "T-AR3-04", "title": "Проверка 011 и передача редакции на независимое ревью", "status": "completed", "artifact": ".handoff/reports/01c-architecture-revision.md"}
   ]
 }

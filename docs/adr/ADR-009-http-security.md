@@ -1,5 +1,7 @@
 # ADR-009: Безопасность stdio и Streamable HTTP
 
+> Редакция 02: область проекта, пути, лимиты, Host/Origin и обработка данных ниже заменены [ADR-011](ADR-011-architecture-review-revision.md), п. 7, и [MCP_API](../MCP_API.md).
+
 - Статус: accepted
 - Дата: 2026-12-01
 - Роль: Architect

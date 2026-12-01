@@ -1,5 +1,7 @@
 # ADR-010: Распространение пакета (uv/uvx) и конфигурации harness
 
+> **Superseded:** [ADR-011](ADR-011-architecture-review-revision.md), п. 8. Сохранено для истории.
+
 - Статус: accepted
 - Дата: 2026-12-01
 - Роль: Architect

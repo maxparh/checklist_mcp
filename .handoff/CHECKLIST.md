@@ -56,13 +56,15 @@
 ## Восстановление архитектуры — Architect
 
 - [x] T-AR3-01 Диагностика Git и артефактов, воспроизведение исходной ошибки DDL, проверка и список кандидатов в базис — `.handoff/WORKLOG.md`.
-- [!] Первый локальный baseline-коммит: ожидается разрешение владельца.
-- [ ] Исправления ARCH-REV-001–011, SQL-эксперимент для исправленной схемы и передача на независимое ревью.
+- [x] Первый локальный baseline-коммит `f832ba59a0ed0741b23af8f2a40bb79ff70a9441`.
+- [x] T-AR3-02/03 Исправления ARCH-REV-001–010; DDL и JSON Schema проверены — `docs/review/REVISION_CHECKLIST.md`.
+- [x] T-AR3-04 ARCH-REV-011 и комплект передачи — `reports/01c-architecture-revision.md`.
+- [ ] Независимая архитектурная приёмка редакции 02 (Architecture Reviewer).
 
 ## Этап 2 — Developer (ожидает устранения блокеров и повторной приёмки архитектуры)
 
 - [ ] D-01 Скелет пакета, `pyproject.toml`, CLI, CI, проверка архитектурных импортов
-- [ ] D-02 Конфигурация и пути (data_dir, project_key, atomic write, ACTIVE)
+- [ ] D-02 Конфигурация и пути (data_dir, project_id, права и containment)
 - [ ] D-03 Модели и перечисления
 - [ ] D-04 Правила жизненного цикла задач и чек-листа
 - [ ] D-05 Планировщик `next`
@@ -73,7 +75,7 @@
 - [ ] D-10 ChecklistService (init/resume/replan/import/reset)
 - [ ] D-11 TaskService (add/update/complete)
 - [ ] D-12 FinalizeGate и экспорт
-- [ ] D-13 Оркестрация: `WaveSnapshot` и профили
+- [ ] D-13 Оркестрация: компактные снимки и курсоры
 - [ ] D-14 Инструменты FastMCP (8) и ресурсы
 - [ ] D-15 CLI и HTTP-транспорт
 - [ ] D-16 Конфигурации шести harness

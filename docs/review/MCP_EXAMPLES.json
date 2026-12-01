@@ -1,0 +1,47 @@
+[
+  {
+    "tool": "checklist_llm",
+    "input": {"action":"init","request_id":"10000000-0000-4000-8000-000000000001","expect_revision":0,"goal":"Проверить сборку","plan":[{"ref":"build","title":"Собрать пакет","acceptance_criteria":["Сборка успешна"]}]},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":1,"status":"active","counts":{"pending":1,"in_progress":0,"blocked":0,"completed":0,"failed":0,"skipped":0}}}
+  },
+  {
+    "tool": "checklist_get",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001"},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":1,"status":"active","counts":{"pending":1,"in_progress":0,"blocked":0,"completed":0,"failed":0,"skipped":0}},"items":[{"id":"T-001","position":1,"title":"Собрать пакет","status":"pending","required":true}]}
+  },
+  {
+    "tool": "checklist_next",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001"},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":1,"status":"active","counts":{"pending":1,"in_progress":0,"blocked":0,"completed":0,"failed":0,"skipped":0}},"mode":"ready","tasks":[{"id":"T-001","title":"Собрать пакет","status":"pending","required":true}],"done":false,"next_hint":"Запишите start."}
+  },
+  {
+    "tool": "checklist_add",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001","request_id":"10000000-0000-4000-8000-000000000002","expect_revision":1,"tasks":[{"ref":"inspect","required":false,"title":"Осмотреть wheel","acceptance_criteria":["Найден METADATA"],"depends_on":["T-001"]}]},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":2,"status":"active","counts":{"pending":2,"in_progress":0,"blocked":0,"completed":0,"failed":0,"skipped":0}},"added":{"inspect":"T-002"}}
+  },
+  {
+    "tool": "checklist_update",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001","request_id":"10000000-0000-4000-8000-000000000003","expect_revision":2,"task_id":"T-001","action":"start","method":"Запустить uv build"},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":3,"status":"active","counts":{"pending":1,"in_progress":1,"blocked":0,"completed":0,"failed":0,"skipped":0}},"task_id":"T-001","task_status":"in_progress"}
+  },
+  {
+    "tool": "checklist_complete",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001","request_id":"10000000-0000-4000-8000-000000000004","expect_revision":3,"task_id":"T-001","outcome":"completed","result":"Wheel собран","evidence":["dist/example.whl"]},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":4,"status":"active","counts":{"pending":1,"in_progress":0,"blocked":0,"completed":1,"failed":0,"skipped":0}},"task_id":"T-001","task_status":"completed"}
+  },
+  {
+    "tool": "checklist_complete",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001","request_id":"10000000-0000-4000-8000-000000000005","expect_revision":4,"task_id":"T-002","outcome":"skipped","reason":"Достаточно результата сборки"},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":5,"status":"active","counts":{"pending":0,"in_progress":0,"blocked":0,"completed":1,"failed":0,"skipped":1}},"task_id":"T-002","task_status":"skipped"}
+  },
+  {
+    "tool": "checklist_finalize",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001","request_id":"10000000-0000-4000-8000-000000000006","expect_revision":5},
+    "output": {"state":{"checklist_id":"20000000-0000-4000-8000-000000000001","revision":6,"status":"completed","counts":{"pending":0,"in_progress":0,"blocked":0,"completed":1,"failed":0,"skipped":1}},"report_hash":"497b7725a00101d6cf82489ef502fb0918962b10aaa7279962ab5ec3edc62533","closed_at":"2026-12-01T00:00:00Z"}
+  },
+  {
+    "tool": "checklist_export",
+    "input": {"checklist_id":"20000000-0000-4000-8000-000000000001","format":"markdown"},
+    "output": {"checklist_id":"20000000-0000-4000-8000-000000000001","revision":6,"format":"markdown","content":"# Report\n","sha256":"497b7725a00101d6cf82489ef502fb0918962b10aaa7279962ab5ec3edc62533"}
+  }
+]

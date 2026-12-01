@@ -241,3 +241,19 @@ docs/review/ISSUE_VERIFICATION_MATRIX.md
 docs/review/REQUIREMENTS_TRACEABILITY.md
 docs/review/SCENARIO_WALKTHROUGH.md
 ```
+
+### 2026-12-01T17:15:05Z | architect | Baseline и исправления 001–005
+- task_id: T-AR3-01, T-AR3-02
+- files_changed: [`.handoff/STATE.json`, `.handoff/CHECKLIST.md`, `.handoff/HANDOFF.md`, `.handoff/WORKLOG.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/MCP_API.md`, `docs/review/REVISION_CHECKLIST.md`, `docs/review/probe_batch_ddl.py`, `docs/review/BATCH_DDL_RESULT.md`]
+- method: с разрешения владельца `git add` по проверенному списку и `git commit -m "docs: establish rejected architecture baseline"`; после отказа из-за незаданного автора использована локальная техническая идентичность через `git -c`. Далее `patch` для гейта, переходов, UUID/указателя, импорта и квитанций.
+- checks: `git rev-parse HEAD` → `f832ba59a0ed0741b23af8f2a40bb79ff70a9441`, `git ls-tree` → 34 файла, `git status --porcelain` → пусто сразу после baseline; `git diff --check` → без ошибок; `python -B docs/review/probe_batch_ddl.py` → batch/replay/rollback/uniqueness успешно, `integrity_check=ok`, `foreign_key_check=[]`.
+- result: done
+- next: схемы MCP, проекции, границы доверия, план, тесты и handoff редакции.
+
+### 2026-12-01T17:19:09Z | architect | Исправления 006–011 и передача редакции 02
+- task_id: T-AR3-03, T-AR3-04
+- files_changed: см. точный перечень файлов дельты в `.handoff/reports/01c-architecture-revision.md`.
+- method: `patch` для ADR-011, требований, контракта, схем, плана, стратегии, handoff и матрицы; сверка 12 исходных сценариев с нормативными документами.
+- checks: `probe_mcp_schema.py` под Python окружения исследования → 9 примеров, 8 tools, 10 отрицательных проверок, хэш Markdown совпал; повтор `probe_batch_ddl.py` → OK; `git diff --check` → без ошибок; Python-аудит: непустые обязательные артефакты, валидный STATE, 11 согласованных записей матрицы и чек-листа, относительные ссылки и точное совпадение 32 путей отчёта с Git-дельтой.
+- result: done
+- next: Architecture Reviewer повторяет проверки и выносит независимое решение; Developer ожидает.

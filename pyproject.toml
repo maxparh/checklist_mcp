@@ -23,3 +23,6 @@ packages = ["src/checklist_llm_mcp"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

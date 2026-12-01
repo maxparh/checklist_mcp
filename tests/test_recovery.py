@@ -58,3 +58,50 @@ def test_database_path_rejects_linked_sidecar(tmp_path):
         )
     with pytest.raises(Failure, match="Symlinks and junctions"):
         database_path(tmp_path.resolve() / "data", project)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows junction")
+def test_database_path_rejects_junction(tmp_path):
+    root = tmp_path / "data"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    junction = root / "projects"
+    result = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(junction), str(outside)],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode:
+        pytest.skip(f"Junction unavailable: mklink exited {result.returncode}")
+    try:
+        assert junction.is_junction()
+        with pytest.raises(Failure, match="Symlinks and junctions"):
+            database_path(root, str(uuid4()))
+        assert list(outside.iterdir()) == []
+    finally:
+        junction.rmdir()
+
+
+@pytest.mark.parametrize("project", ["../outside", r"..\outside", "CON", "a/b"])
+def test_cli_rejects_non_uuid_project_path(tmp_path, project):
+    root = tmp_path / "data"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "checklist_llm_mcp",
+            "--data-dir",
+            str(root),
+            "--project-id",
+            project,
+            "doctor",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "expected a lowercase canonical UUID" in result.stderr
+    assert not root.exists()

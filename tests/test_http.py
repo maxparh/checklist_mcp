@@ -109,6 +109,24 @@ def test_http_transport_restart_and_scope(tmp_path):
                     http.post(url, content=b"x" * (2 * 1024 * 1024 + 1)).status_code
                     == 413
                 )
+                if create:
+                    initialization = (
+                        b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":'
+                        b'{"protocolVersion":"2025-11-25","capabilities":{},'
+                        b'"clientInfo":{"name":"size-test","version":"1"}}}'
+                    )
+                    headers = {
+                        "Authorization": f"Bearer {token}",
+                        "Content-Type": "application/json",
+                        "Accept": "application/json, text/event-stream",
+                    }
+                    for offset, expected in ((-1, 200), (0, 200), (1, 413)):
+                        size = 2 * 1024 * 1024 + offset
+                        body = initialization.ljust(size, b" ")
+                        assert (
+                            http.post(url, content=body, headers=headers).status_code
+                            == expected
+                        )
             asyncio.run(verify(selected, create))
         finally:
             process.terminate()

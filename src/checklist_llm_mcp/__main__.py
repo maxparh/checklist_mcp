@@ -24,6 +24,18 @@ def project_uuid(value: str) -> str:
     raise argparse.ArgumentTypeError("expected a lowercase canonical UUID")
 
 
+def revision_number(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected an integer revision") from None
+    if not 0 <= number < 2**63:
+        raise argparse.ArgumentTypeError(
+            "revision must be between 0 and 9223372036854775807"
+        )
+    return number
+
+
 def database_path(root: Path, project_id: str, *, create: bool = True) -> Path:
     root = Path(os.path.abspath(root.expanduser()))
     directory = root / "projects" / project_id
@@ -78,7 +90,7 @@ def main() -> None:
     load.add_argument("--input", required=True, type=Path)
     load.add_argument("--request-id", required=True, type=project_uuid)
     load.add_argument(
-        "--expect-revision", required=True, type=int, choices=range(2**63), metavar="N"
+        "--expect-revision", required=True, type=revision_number, metavar="N"
     )
     projection = commands.add_parser("project")
     projection.add_argument("--checklist-id", required=True, type=project_uuid)

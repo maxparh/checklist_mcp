@@ -1,0 +1,4 @@
+[mcp_servers.checklist]
+command = "C:/path/to/venv/Scripts/python.exe"
+args = ["-m", "checklist_llm_mcp", "--project-id", "00000000-0000-4000-8000-000000000001"]
+startup_timeout_sec = 20

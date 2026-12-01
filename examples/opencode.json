@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "checklist": {
+        "type": "local",
+        "command": ["C:/path/to/venv/Scripts/python.exe", "-m", "checklist_llm_mcp", "--project-id", "00000000-0000-4000-8000-000000000001"]
+      }
+    }
+  }
+}

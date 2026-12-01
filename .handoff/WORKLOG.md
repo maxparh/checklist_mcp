@@ -257,3 +257,11 @@ docs/review/SCENARIO_WALKTHROUGH.md
 - checks: `probe_mcp_schema.py` под Python окружения исследования → 9 примеров, 8 tools, 10 отрицательных проверок, хэш Markdown совпал; повтор `probe_batch_ddl.py` → OK; `git diff --check` → без ошибок; Python-аудит: непустые обязательные артефакты, валидный STATE, 11 согласованных записей матрицы и чек-листа, относительные ссылки и точное совпадение 32 путей отчёта с Git-дельтой.
 - result: done
 - next: Architecture Reviewer повторяет проверки и выносит независимое решение; Developer ожидает.
+
+### 2026-12-01T17:36:46Z | developer | Экспериментальный stdio MVP
+- task_id: T-MVP-01, T-MVP-02
+- files_changed: точный перечень в `.handoff/reports/02-developer.md`.
+- method: сверка редакции 02 и контрактов, `patch` для ядра и адаптера FastMCP, сборка/установка `python -m pip install .`, продуктовый stdio через FastMCP Client; `codex app-server --stdio` с отдельным `CODEX_HOME`, `opencode --standalone mcp list` с изолированной конфигурацией.
+- checks: pytest → 3 passed; Ruff, mypy и два probe → прошли; Codex `mcpServerStatus/list` → 8 инструментов checklist; OpenCode → `No MCP servers configured`.
+- result: done — экспериментальный stdio срез; формальная архитектурная приёмка ожидается.
+- next: Architecture Reviewer проверяет редакцию 02 относительно архитектурного базиса; D-01 заблокирован до решения.

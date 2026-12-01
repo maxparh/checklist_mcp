@@ -1,6 +1,8 @@
 # HANDOFF — Architecture Review
 
-> **Текущее состояние:** Architect завершил редакцию 02. Следующая роль — **Architecture Reviewer**. Developer ждёт независимой приёмки.
+> **Текущее состояние:** экспериментальный stdio MVP реализован по отдельному разрешению владельца. Три теста прошли; Codex загрузил 8 инструментов, OpenCode не увидел проектную запись. См. [отчёт Developer](reports/02-developer.md) и [инструкцию запуска](../README.md). Базис реализации: `1fcb50138a17e00476bd1ae1ec03a545ebdbf824` (`main`).
+>
+> Следующая роль — **Architecture Reviewer**. D-01 остаётся заблокированным. Ниже — инструкция независимой приёмки редакции 02; сравнивай только архитектурные refs. Для отдельного воспроизведения MVP установи `.[dev]`, запусти `python -m pytest -q` и сверь ограничения с отчётом.
 
 1. Прочитай [отчёт](reports/01c-architecture-revision.md), [редакцию](../docs/review/ARCHITECTURE_REVISION_02.md) и [матрицу](../docs/review/ISSUE_RESOLUTION_MATRIX.md).
 2. Baseline `f832ba59a0ed0741b23af8f2a40bb79ff70a9441`; ref редакции: `git log -1 --format=%H -- .handoff/reports/01c-architecture-revision.md`. Проверь статус и diff между ними. Полный список дельты — в отчёте.

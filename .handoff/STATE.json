@@ -1,12 +1,22 @@
 {
   "schema_version": "handoff/state/1",
   "project": "checklist-llm-mcp",
-  "updated_at": "2026-12-01T17:19:09Z",
-  "updated_by": "architect",
-  "current_role": "architect",
-  "current_stage": "architecture-recovery",
+  "updated_at": "2026-12-01T17:36:46Z",
+  "updated_by": "developer",
+  "current_role": "developer",
+  "current_stage": "experimental-mvp",
   "next_role": "architecture_reviewer",
-  "next_action": "Независимо проверить редакцию 02 относительно baseline, воспроизвести оба probe, перепроверить ARCH-REV-001–011. Developer ожидает.",
+  "next_action": "Независимо проверить редакцию 02 относительно архитектурного baseline, воспроизвести оба probe, перепроверить ARCH-REV-001–011. Экспериментальный stdio MVP доступен для воспроизведения; D-01 остаётся заблокированным.",
+  "experimental_mvp": {
+    "status": "completed",
+    "formal_d01": "blocked",
+    "base_commit": "1fcb50138a17e00476bd1ae1ec03a545ebdbf824",
+    "commit_ref_command": "git log -1 --format=%H -- .handoff/reports/02-developer.md",
+    "report": ".handoff/reports/02-developer.md",
+    "tests_passed": 3,
+    "codex": "stdio connection and tool catalog verified",
+    "opencode": "config documented; local connection unconfirmed"
+  },
   "architecture_recovery": {
     "status": "completed",
     "independent_review": "pending",
@@ -87,9 +97,9 @@
   "git": {
     "initialized": true,
     "branch": "main",
-    "commits": 2,
+    "commits": 3,
     "pushed": false,
-    "note": "Локальные baseline и редакция разрешены владельцем; baseline — родитель коммита редакции. Push не разрешён."
+    "note": "Локальные baseline, редакция и экспериментальный MVP разрешены владельцем. Push не разрешён."
   },
   "environment": {
     "os": "Windows 10/11 (win32)",
@@ -111,7 +121,7 @@
   },
   "harness_levels": {
     "legend": "documented — только по официальной документации; prototype-tested — наша симуляция; verified — реальный запуск (пока нет ни для одного)",
-    "codex": "documented",
+    "codex": "verified: stdio connection and tool catalog only",
     "opencode": "documented",
     "claude_code": "documented",
     "deepseek_harness": "documented",
@@ -163,6 +173,8 @@
     {"id": "T-AR3-01", "title": "Диагностика и локальный базис", "status": "completed", "artifact": ".handoff/WORKLOG.md"},
     {"id": "T-AR3-02", "title": "Исправления 001–005 и SQL-эксперимент", "status": "completed", "artifact": "docs/review/BATCH_DDL_RESULT.md"},
     {"id": "T-AR3-03", "title": "Исправления 006–010, схемы и согласование документов", "status": "completed", "artifact": "docs/review/ISSUE_RESOLUTION_MATRIX.md"},
-    {"id": "T-AR3-04", "title": "Проверка 011 и передача редакции на независимое ревью", "status": "completed", "artifact": ".handoff/reports/01c-architecture-revision.md"}
+    {"id": "T-AR3-04", "title": "Проверка 011 и передача редакции на независимое ревью", "status": "completed", "artifact": ".handoff/reports/01c-architecture-revision.md"},
+    {"id": "T-MVP-01", "title": "Экспериментальный срез stdio, SQLite и гейт", "status": "completed", "artifact": "src/checklist_llm_mcp/"},
+    {"id": "T-MVP-02", "title": "Воспроизведение сценария, конфиги двух harness и передача", "status": "completed", "artifact": ".handoff/reports/02-developer.md"}
   ]
 }

@@ -33,6 +33,11 @@ def publish(store: Store, checklist_id: str) -> Path:
             raise Failure("E_STORAGE", "Unsafe projection path")
         parent.mkdir(mode=0o700, exist_ok=True)
     destination = parent / str(document["revision"])
+    # A directory rename can replace an empty destination on POSIX.
+    if destination.exists() or destination.is_symlink() or destination.is_junction():
+        if matches(destination, content):
+            return destination
+        raise FileExistsError("Projection revision exists with different content")
 
     with TemporaryDirectory(dir=parent) as temporary:
         staging = Path(temporary) / "projection"

@@ -206,7 +206,11 @@ def validate_state(snapshot: Object, checklist_id: str, revision: int) -> None:
     require(all(dep in graph for deps in graph.values() for dep in deps))
     list(TopologicalSorter(graph).static_order())
     if status == "completed":
-        require(not blocking(tasks) and checklist["render_version"] == 1)
+        require(
+            not blocking(tasks)
+            and type(checklist["render_version"]) is int
+            and checklist["render_version"] in {1, 2}
+        )
         if checklist["summary"] is not None:
             text(checklist["summary"], 2000)
         require(checklist["report_hash"] == digest(report(snapshot)))

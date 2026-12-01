@@ -10,6 +10,7 @@ from uuid import UUID
 from platformdirs import user_data_path
 
 from .core import FILE_LIMIT, Failure, Store
+from .projection import publish
 from .server import create_server
 
 
@@ -77,6 +78,8 @@ def main() -> None:
     load.add_argument(
         "--expect-revision", required=True, type=int, choices=range(2**63), metavar="N"
     )
+    projection = commands.add_parser("project")
+    projection.add_argument("--checklist-id", required=True, type=project_uuid)
     args = parser.parse_args()
     if args.project_id is None:
         parser.error("--project-id or CHECKLIST_PROJECT_ID is required")
@@ -84,6 +87,9 @@ def main() -> None:
         os.umask(0o077)
     try:
         store = Store(database_path(args.data_dir, args.project_id), args.project_id)
+        if args.command == "project":
+            print(publish(store, args.checklist_id))
+            return
         if args.command == "export":
             result = store.call(
                 "checklist_export",

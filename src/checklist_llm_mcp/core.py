@@ -93,7 +93,7 @@ def changes(before: Object | None, after: Object) -> Object | list[Object]:
     return delta
 
 
-def report(snapshot: Object) -> str:
+def legacy_report(snapshot: Object) -> str:
     checklist = snapshot["checklist"]
     # Indented code blocks keep user text inert in Markdown.
     lines = [
@@ -120,6 +120,59 @@ def report(snapshot: Object) -> str:
         ):
             if task[key]:
                 lines.append(f"    {key}: {canonical(task[key])}")
+    return "\n".join(lines) + "\n"
+
+
+def report(snapshot: Object) -> str:
+    checklist, tasks = snapshot["checklist"], snapshot["tasks"]
+    if checklist["render_version"] == 1:
+        return legacy_report(snapshot)
+    completed = sum(task["status"] == "completed" for task in tasks)
+    lines = [
+        "# Checklist report",
+        "",
+        f"Status: **{checklist['status']}** · Progress: {completed}/{len(tasks)}",
+        f"Checklist: {checklist['id']} · Revision: {checklist['revision']}",
+        "",
+        "## Goal",
+        "",
+        *[f"    {line}" for line in checklist["goal"].splitlines()],
+        "",
+        "## Tasks",
+        "",
+    ]
+    for task in tasks:
+        mark = "x" if task["status"] == "completed" else " "
+        title = "".join(
+            f"\\{char}" if char in r"""\`*_{}[]<>()#+-.!|~&""" else char
+            for char in " ".join(task["title"].split())
+            if char.isprintable()
+        )
+        lines.extend(
+            [f"- [{mark}] {task['id']} — {title}", f"  - Status: {task['status']}"]
+        )
+        for key, label in (
+            ("acceptance_json", "Criteria"),
+            ("depends_json", "Dependencies"),
+            ("method", "Method"),
+            ("result", "Result"),
+            ("evidence_json", "Evidence"),
+            ("reason", "Reason"),
+        ):
+            if task[key]:
+                values = task[key] if isinstance(task[key], list) else [task[key]]
+                lines.extend(
+                    ["", *[f"        {label}: {value!r}" for value in values], ""]
+                )
+    if checklist["summary"] is not None:
+        lines.extend(
+            [
+                "",
+                "## Summary",
+                "",
+                *[f"    {line}" for line in checklist["summary"].splitlines()],
+            ]
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -215,15 +268,25 @@ class Store:
                 )
         with self.transaction(write="request_id" in args) as db:
             if "request_id" in args:
-                return self.mutate(db, tool, args)
-            if tool == "checklist_llm":
+                result = self.mutate(db, tool, args)
+            elif tool == "checklist_llm":
                 return self.resume(db, args)
-            snapshot = self.snapshot(db, args["checklist_id"])
-            if tool == "checklist_get":
-                return self.get(db, snapshot, args)
-            if tool == "checklist_next":
-                return self.next_tasks(snapshot, args["max_tasks"])
-            return self.export(db, snapshot, args["format"], limit)
+            else:
+                snapshot = self.snapshot(db, args["checklist_id"])
+                if tool == "checklist_get":
+                    return self.get(db, snapshot, args)
+                if tool == "checklist_next":
+                    return self.next_tasks(snapshot, args["max_tasks"])
+                return self.export(db, snapshot, args["format"], limit)
+        if tool == "checklist_finalize":
+            from .projection import publish
+
+            try:
+                publish(self, args["checklist_id"])
+            except (OSError, sqlite3.Error, Failure):
+                # The committed receipt is authoritative; CLI can retry publication.
+                pass
+        return result
 
     def resume(self, db: sqlite3.Connection, args: Object) -> Object:
         project = self.project(db)
@@ -495,11 +558,14 @@ class Store:
                 )
             final = self.snapshot(db, checklist_id)
             final["checklist"].update(
-                status="completed", closed_at=now, summary=args.get("summary")
+                status="completed",
+                closed_at=now,
+                summary=args.get("summary"),
+                render_version=2,
             )
             report_hash = digest(report(final))
             db.execute(
-                "UPDATE checklist SET status='completed',closed_at=?,summary=?,render_version=1,"
+                "UPDATE checklist SET status='completed',closed_at=?,summary=?,render_version=2,"
                 "report_hash=? WHERE id=?",
                 (now, args.get("summary"), report_hash, checklist_id),
             )

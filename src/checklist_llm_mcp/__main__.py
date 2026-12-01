@@ -83,6 +83,13 @@ def main() -> None:
     projection = commands.add_parser("project")
     projection.add_argument("--checklist-id", required=True, type=project_uuid)
     commands.add_parser("doctor")
+    serve = commands.add_parser("serve")
+    serve.add_argument("--transport", choices=["stdio", "http"], default="stdio")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--allow-remote", action="store_true")
+    serve.add_argument("--allowed-host", action="append", default=[])
+    serve.add_argument("--allowed-origin", action="append", default=[])
     args = parser.parse_args()
     if args.project_id is None:
         parser.error("--project-id or CHECKLIST_PROJECT_ID is required")
@@ -103,6 +110,21 @@ def main() -> None:
                 raise SystemExit(1)
             return
         store = Store(database_path(args.data_dir, args.project_id), args.project_id)
+        if args.command == "serve" and args.transport == "http":
+            from .http import serve_http
+
+            if not 1 <= args.port <= 65535:
+                parser.error("--port must be between 1 and 65535")
+            serve_http(
+                store,
+                os.environ.get("CHECKLIST_LLM_MCP_HTTP_TOKEN", ""),
+                args.host,
+                args.port,
+                args.allowed_host,
+                args.allowed_origin,
+                args.allow_remote,
+            )
+            return
         if args.command == "project":
             print(publish(store, args.checklist_id))
             return

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from anyio import to_thread
 from fastmcp import FastMCP
+from fastmcp.server.auth import AuthProvider
 from fastmcp.tools import Tool, ToolResult
 from jsonschema import Draft202012Validator
 from mcp.types import ToolAnnotations
@@ -19,7 +20,7 @@ INSTRUCTIONS = (
     "On E_CONFLICT, reread state. Finalize only after the completion gate is open."
 )
 DESCRIPTIONS = {
-    "checklist_llm": "Resume, initialize, activate, replan or abandon a checklist.",
+    "checklist_llm": "Resume, initialize, activate, import, replan or abandon a checklist.",
     "checklist_get": "Read task or event pages, or one task with its execution details.",
     "checklist_next": "Read the current task, ready tasks or blockers without changing state.",
     "checklist_add": "Add a batch of tasks to an open checklist.",
@@ -65,7 +66,8 @@ class ChecklistTool(Tool):
     async def run(self, arguments: Object) -> ToolResult:
         try:
             # Also rejects unpaired surrogates before SQLite or a receipt can see them.
-            canonical(arguments).encode("utf-8")
+            if len(canonical(arguments).encode("utf-8")) > 2 * 1024 * 1024:
+                raise Failure("E_LIMIT", "Tool arguments exceed 2 MiB")
             if not has_only_json_integers(arguments) or not Draft202012Validator(
                 self.parameters
             ).is_valid(arguments):
@@ -92,9 +94,9 @@ class ChecklistTool(Tool):
         return ToolResult(content=canonical(failure.payload), is_error=True)
 
 
-def create_server(store: Store) -> FastMCP:
+def create_server(store: Store, *, auth: AuthProvider | None = None) -> FastMCP:
     server = FastMCP(
-        "Checklist LLM", instructions=INSTRUCTIONS, mask_error_details=True
+        "Checklist LLM", auth=auth, instructions=INSTRUCTIONS, mask_error_details=True
     )
     contract_path = files(__package__).joinpath("mcp-tools.schema.json")
     if not contract_path.is_file():

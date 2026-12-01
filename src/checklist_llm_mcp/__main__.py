@@ -1,13 +1,15 @@
 import argparse
+import json
 import os
 import sqlite3
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from uuid import UUID
 
 from platformdirs import user_data_path
 
-from .core import Failure, Store
+from .core import FILE_LIMIT, Failure, Store
 from .server import create_server
 
 
@@ -62,6 +64,19 @@ def main() -> None:
         default=os.environ.get("CHECKLIST_DATA_DIR")
         or user_data_path("checklist-llm-mcp"),
     )
+    commands = parser.add_subparsers(dest="command")
+    export = commands.add_parser("export")
+    export.add_argument("--checklist-id", required=True, type=project_uuid)
+    export.add_argument(
+        "--format", choices=["json", "markdown", "jsonl"], required=True
+    )
+    export.add_argument("--output", required=True, type=Path)
+    load = commands.add_parser("import")
+    load.add_argument("--input", required=True, type=Path)
+    load.add_argument("--request-id", required=True, type=project_uuid)
+    load.add_argument(
+        "--expect-revision", required=True, type=int, choices=range(2**63), metavar="N"
+    )
     args = parser.parse_args()
     if args.project_id is None:
         parser.error("--project-id or CHECKLIST_PROJECT_ID is required")
@@ -69,10 +84,53 @@ def main() -> None:
         os.umask(0o077)
     try:
         store = Store(database_path(args.data_dir, args.project_id), args.project_id)
+        if args.command == "export":
+            result = store.call(
+                "checklist_export",
+                {
+                    "checklist_id": args.checklist_id,
+                    "format": args.format,
+                },
+                limit=FILE_LIMIT,
+            )
+            content = result.pop("content").encode("utf-8")
+            output = args.output
+            with NamedTemporaryFile(dir=output.parent, delete=False) as handle:
+                temporary = Path(handle.name)
+            try:
+                with temporary.open("wb") as stream:
+                    stream.write(content)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                # Publish without overwriting existing files, including SQLite files.
+                os.link(temporary, output)
+            finally:
+                temporary.unlink()
+            print(json.dumps(result, sort_keys=True))
+            return
+        if args.command == "import":
+            with args.input.open("rb") as stream:
+                content = stream.read(FILE_LIMIT + 1)
+            if len(content) > FILE_LIMIT:
+                raise Failure("E_LIMIT", "Snapshot exceeds 16 MiB")
+            result = store.call(
+                "checklist_llm",
+                {
+                    "action": "import",
+                    "payload": content.decode("utf-8"),
+                    "request_id": args.request_id,
+                    "expect_revision": args.expect_revision,
+                },
+                limit=FILE_LIMIT,
+            )
+            print(json.dumps(result, sort_keys=True))
+            return
     except Failure as exc:
         parser.error(f"{exc.payload['code']}: {exc}")
     except (OSError, sqlite3.Error):
-        parser.error("E_STORAGE: unable to open project database")
+        parser.error("E_STORAGE: database or file operation failed")
+    except UnicodeError:
+        parser.error("E_INPUT: snapshot is not valid UTF-8")
     create_server(store).run(transport="stdio", show_banner=False)
 
 

@@ -15,6 +15,8 @@ OPEN = {"draft", "active"}
 TERMINAL = {"completed", "failed", "skipped"}
 STATUSES = ("pending", "in_progress", "blocked", "completed", "failed", "skipped")
 PRIORITIES = ("critical", "high", "medium", "low")
+INLINE_LIMIT = 256 * 1024
+FILE_LIMIT = 16 * 1024 * 1024
 
 
 class Failure(Exception):
@@ -199,7 +201,18 @@ class Store:
             tasks.append(task)
         return {"checklist": dict(row), "tasks": tasks}
 
-    def call(self, tool: str, args: Object) -> Object:
+    def call(self, tool: str, args: Object, *, limit: int = INLINE_LIMIT) -> Object:
+        if tool == "checklist_llm" and args.get("action") == "import":
+            try:
+                size = len(args["payload"].encode())
+            except UnicodeError as exc:
+                raise Failure("E_INPUT", "Snapshot is not valid UTF-8") from exc
+            if size > limit:
+                raise Failure(
+                    "E_LIMIT",
+                    "Snapshot exceeds byte limit; use CLI for large files",
+                    limit=limit,
+                )
         with self.transaction(write="request_id" in args) as db:
             if "request_id" in args:
                 return self.mutate(db, tool, args)
@@ -210,7 +223,7 @@ class Store:
                 return self.get(db, snapshot, args)
             if tool == "checklist_next":
                 return self.next_tasks(snapshot, args["max_tasks"])
-            return self.export(db, snapshot, args["format"])
+            return self.export(db, snapshot, args["format"], limit)
 
     def resume(self, db: sqlite3.Connection, args: Object) -> Object:
         project = self.project(db)
@@ -331,11 +344,7 @@ class Store:
 
     def mutate(self, db: sqlite3.Connection, tool: str, args: Object) -> Object:
         action = args.get("action")
-        if tool == "checklist_llm" and action == "import":
-            raise Failure(
-                "E_STATE", "This action is outside the experimental implementation"
-            )
-        creating = tool == "checklist_llm" and action == "init"
+        creating = tool == "checklist_llm" and action in {"init", "import"}
         request_id = args["request_id"]
         scope = "project" if creating else args["checklist_id"]
         request_hash = digest(
@@ -367,6 +376,23 @@ class Store:
             datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
         )
         extra: Object = {}
+        if action == "import":
+            from .snapshot import load_snapshot
+
+            after = load_snapshot(db, args["payload"])
+            checklist = after["checklist"]
+            if checklist["status"] in OPEN:
+                self.set_open(db, checklist["id"])
+            else:
+                db.execute(
+                    "UPDATE project_state SET project_revision=project_revision+1"
+                )
+            response = {"state": state(after)}
+            db.execute(
+                "INSERT INTO receipt VALUES (?,?,?,?,?)",
+                (scope, tool, request_id, request_hash, canonical(response)),
+            )
+            return response
         if before is None:
             if project["open_checklist_id"] is not None:
                 raise Failure(
@@ -420,6 +446,10 @@ class Store:
             "INSERT INTO receipt VALUES (?,?,?,?,?)",
             (scope, tool, request_id, request_hash, canonical(response)),
         )
+        reserve = int(after["checklist"]["status"] in OPEN)
+        if after["checklist"]["revision"] > 10_000 - reserve:
+            raise Failure("E_LIMIT", "Portable snapshot event limit exceeded")
+        self.export(db, after, "json", FILE_LIMIT - reserve * 64 * 1024)
         return response
 
     @staticmethod
@@ -575,7 +605,12 @@ class Store:
         return added
 
     @staticmethod
-    def export(db: sqlite3.Connection, snapshot: Object, format_name: str) -> Object:
+    def export(
+        db: sqlite3.Connection,
+        snapshot: Object,
+        format_name: str,
+        limit: int = INLINE_LIMIT,
+    ) -> Object:
         checklist = snapshot["checklist"]
         checklist_id = checklist["id"]
         if format_name == "markdown":
@@ -605,8 +640,8 @@ class Store:
                     "receipts": receipts,
                 }
                 content = canonical({**payload, "checksum": digest(canonical(payload))})
-        if len(content.encode()) > 256 * 1024:
-            raise Failure("E_LIMIT", "Inline export exceeds 256 KiB")
+        if len(content.encode()) > limit:
+            raise Failure("E_LIMIT", "Export exceeds byte limit", limit=limit)
         return {
             "checklist_id": checklist_id,
             "revision": checklist["revision"],

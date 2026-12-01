@@ -2,6 +2,7 @@ import json
 import sqlite3
 from functools import partial
 from importlib.resources import files
+from pathlib import Path
 
 from anyio import to_thread
 from fastmcp import FastMCP
@@ -18,7 +19,7 @@ INSTRUCTIONS = (
     "On E_CONFLICT, reread state. Finalize only after the completion gate is open."
 )
 DESCRIPTIONS = {
-    "checklist_llm": "Resume, initialize, activate or abandon a checklist (reset).",
+    "checklist_llm": "Resume, initialize, activate, replan or abandon a checklist.",
     "checklist_get": "Read task or event pages, or one task with its execution details.",
     "checklist_next": "Read the current task, ready tasks or blockers without changing state.",
     "checklist_add": "Add a batch of tasks to an open checklist.",
@@ -95,9 +96,13 @@ def create_server(store: Store) -> FastMCP:
     server = FastMCP(
         "Checklist LLM", instructions=INSTRUCTIONS, mask_error_details=True
     )
-    contract = json.loads(
-        files(__package__).joinpath("mcp-tools.schema.json").read_text(encoding="utf-8")
-    )
+    contract_path = files(__package__).joinpath("mcp-tools.schema.json")
+    if not contract_path.is_file():
+        # Hatch includes the schema in wheels; editable installs use the checkout.
+        contract_path = (
+            Path(__file__).resolve().parents[2] / "docs/mcp-tools.schema.json"
+        )
+    contract = json.loads(contract_path.read_text(encoding="utf-8"))
     definitions = contract["$defs"]
     for entry in contract["oneOf"]:
         specs = entry["properties"]

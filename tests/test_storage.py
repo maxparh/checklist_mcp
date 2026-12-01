@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -96,3 +97,56 @@ def test_batch_rollback_replay_and_concurrent_start(tmp_path):
     snapshot = store.call("checklist_get", target)["state"]
     assert snapshot["counts"]["in_progress"] == 1
     assert snapshot["revision"] == 3
+
+
+def test_replan_preserves_obligations_and_records_removal(tmp_path):
+    store = Store(tmp_path / "checklist.sqlite3", str(uuid4()))
+    initial = store.call(
+        "checklist_llm",
+        {
+            "action": "init",
+            "request_id": str(uuid4()),
+            "expect_revision": 0,
+            "goal": "Preserve obligations",
+            "start": True,
+            "plan": [task("required"), {**task("optional"), "required": False}],
+        },
+    )["state"]
+    target = {"checklist_id": initial["checklist_id"]}
+    replan = {
+        **target,
+        "action": "replan",
+        "request_id": str(uuid4()),
+        "expect_revision": 1,
+        "remove": ["T-001"],
+        "tasks": [],
+        "reason": "Revise plan",
+    }
+    with pytest.raises(Failure, match="Only optional pending"):
+        store.call("checklist_llm", replan)
+    with pytest.raises(Failure, match="Unknown dependency"):
+        store.call(
+            "checklist_llm",
+            {
+                **replan,
+                "remove": ["T-002"],
+                "tasks": [{**task("replacement"), "depends_on": ["T-002"]}],
+            },
+        )
+    args = {**replan, "remove": ["T-002"], "tasks": [task("replacement")]}
+    response = store.call("checklist_llm", args)
+    assert response["added"] == {"replacement": "T-003"}
+    assert store.call("checklist_llm", args) == response
+    with pytest.raises(Failure) as denied:
+        store.call(
+            "checklist_finalize",
+            {**target, "request_id": str(uuid4()), "expect_revision": 2},
+        )
+    assert denied.value.payload["code"] == "E_FINALIZE"
+    with store.transaction(write=False) as db:
+        snapshot = store.snapshot(db, initial["checklist_id"])
+        archive = store.export(db, snapshot, "json")["content"]
+    delta = json.loads(archive)["events"][-1]["delta_json"]
+    deletion = next(item for item in delta if item["id"] == "T-002")
+    assert deletion["before"]["required"] is False
+    assert deletion["after"] is None

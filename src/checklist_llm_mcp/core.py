@@ -79,11 +79,15 @@ def changes(before: Object | None, after: Object) -> Object | list[Object]:
     ]
     old_tasks = {task["id"]: task for task in before["tasks"]}
     for task in after["tasks"]:
-        old = old_tasks.get(task["id"])
+        old = old_tasks.pop(task["id"], None)
         if old != task:
             delta.append(
                 {"entity": "task", "id": task["id"], "before": old, "after": task}
             )
+    delta.extend(
+        {"entity": "task", "id": task_id, "before": task, "after": None}
+        for task_id, task in old_tasks.items()
+    )
     return delta
 
 
@@ -327,7 +331,7 @@ class Store:
 
     def mutate(self, db: sqlite3.Connection, tool: str, args: Object) -> Object:
         action = args.get("action")
-        if tool == "checklist_llm" and action in {"replan", "import"}:
+        if tool == "checklist_llm" and action == "import":
             raise Failure(
                 "E_STATE", "This action is outside the experimental implementation"
             )
@@ -434,6 +438,8 @@ class Store:
             added = self.insert_tasks(db, before, args["tasks"], args.get("after"), now)
             return "add", {"added": added}
         if tool == "checklist_llm":
+            if args["action"] == "replan":
+                return "replan", {"added": self.replan(db, before, args, now)}
             if args["action"] == "reset":
                 db.execute(
                     "UPDATE checklist SET status='abandoned',closed_at=?,close_reason=? WHERE id=?",
@@ -472,6 +478,33 @@ class Store:
         if checklist["status"] != "active":
             raise Failure("E_STATE", "Task transitions require an active checklist")
         return transition(db, before, args, now)
+
+    def replan(
+        self, db: sqlite3.Connection, before: Object, args: Object, now: str
+    ) -> dict[str, str]:
+        removed = set(args["remove"])
+        if not removed and not args["tasks"]:
+            raise Failure("E_INPUT", "Replan must remove or add tasks")
+        tasks = {task["id"]: task for task in before["tasks"]}
+        if any(task["status"] == "in_progress" for task in tasks.values()):
+            raise Failure("E_STATE", "Cannot replan while a task is in progress")
+        for task_id in args["remove"]:
+            task = find_task(tasks, task_id)
+            if task["required"] or task["status"] != "pending":
+                raise Failure("E_STATE", "Only optional pending tasks can be removed")
+        for task_id, task in tasks.items():
+            if task_id not in removed and removed.intersection(task["depends_json"]):
+                raise Failure(
+                    "E_DEPENDENCY", "A retained task depends on a removed task"
+                )
+        checklist_id = before["checklist"]["id"]
+        db.executemany(
+            "DELETE FROM task WHERE checklist_id=? AND id=?",
+            ((checklist_id, task_id) for task_id in args["remove"]),
+        )
+        return self.insert_tasks(
+            db, self.snapshot(db, checklist_id), args["tasks"], None, now
+        )
 
     @staticmethod
     def insert_tasks(

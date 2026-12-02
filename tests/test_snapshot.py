@@ -65,6 +65,37 @@ def workflow(store, count):
     return target, start, started
 
 
+def test_snapshot_round_trip_after_reopen(tmp_path):
+    project = str(uuid4())
+    source = Store(tmp_path / "source.db", project)
+    destination = Store(tmp_path / "destination.db", project)
+    target, _, _ = workflow(source, 2)
+    reopened = source.call(
+        "checklist_update",
+        {
+            **target,
+            "task_id": "T-001",
+            "action": "reopen",
+            "reason": "Recheck the fixture",
+            "request_id": str(uuid4()),
+            "expect_revision": 3,
+        },
+    )
+    export = {**target, "format": "json"}
+    snapshot = source.call("checklist_export", export)
+    imported = destination.call(
+        "checklist_llm",
+        {
+            "action": "import",
+            "payload": snapshot["content"],
+            "request_id": str(uuid4()),
+            "expect_revision": 0,
+        },
+    )
+    assert imported["state"] == reopened["state"]
+    assert destination.call("checklist_export", export) == snapshot
+
+
 def test_large_cli_round_trip(tmp_path):
     project = str(uuid4())
     source, destination = tmp_path / "source", tmp_path / "destination"

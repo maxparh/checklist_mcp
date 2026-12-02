@@ -200,7 +200,10 @@ def validate_state(snapshot: Object, checklist_id: str, revision: int) -> None:
             (task["result"] is not None) == (task_status in {"completed", "failed"})
         )
         require(bool(task["evidence_json"]) == (task_status == "completed"))
-        require((task["reason"] is not None) == (task_status in {"blocked", "skipped"}))
+        if task_status != "pending":
+            require(
+                (task["reason"] is not None) == (task_status in {"blocked", "skipped"})
+            )
     require(any(task["required"] for task in tasks))
     require(sum(task["status"] == "in_progress" for task in tasks) <= 1)
     require(all(dep in graph for deps in graph.values() for dep in deps))
@@ -209,7 +212,7 @@ def validate_state(snapshot: Object, checklist_id: str, revision: int) -> None:
         require(
             not blocking(tasks)
             and type(checklist["render_version"]) is int
-            and checklist["render_version"] in {1, 2}
+            and checklist["render_version"] in {1, 2, 3}
         )
         if checklist["summary"] is not None:
             text(checklist["summary"], 2000)
@@ -277,7 +280,10 @@ def replay(payload: Object) -> dict[int, Object]:
         if seq == 1:
             require(
                 checklist["status"] in OPEN
-                and all(task["status"] == "pending" for task in current["tasks"])
+                and all(
+                    task["status"] == "pending" and task["reason"] is None
+                    for task in current["tasks"]
+                )
             )
             require(checklist["created_at"] == event["at"])
             require(
@@ -337,6 +343,8 @@ def replay(payload: Object) -> dict[int, Object]:
                 )
             )
             require(task_change["after"]["updated_at"] == event["at"])
+            if kind == "reopen":
+                require(task_change["after"]["reason"] is not None)
             if kind in {"start", "completed", "failed"}:
                 require(
                     unfinished_dependency(
@@ -376,6 +384,7 @@ def replay(payload: Object) -> dict[int, Object]:
                 if before is None:
                     require(
                         after["status"] == "pending"
+                        and after["reason"] is None
                         and after["created_at"] == after["updated_at"] == event["at"]
                     )
                 elif after is None:

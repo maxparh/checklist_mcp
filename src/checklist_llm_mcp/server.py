@@ -15,9 +15,11 @@ from pydantic import ConfigDict, Field
 from .core import Failure, Object, Store, canonical
 
 INSTRUCTIONS = (
-    "Resume the project before creating a checklist. Define acceptance criteria for every task. "
-    "Record start and method before doing the work, then record results and evidence. "
-    "On E_CONFLICT, reread state. Finalize only after the completion gate is open."
+    "When asked to use Checklist LLM, resume the configured project first. Continue the "
+    "matching checklist or initialize one with verifiable acceptance criteria. "
+    "Use checklist_next to find work, record start and method before doing it, then record "
+    "the actual result and evidence. On E_CONFLICT, reread state. When the completion gate "
+    "is open, finalize and export Markdown. Share the checklist ID for later sessions."
 )
 DESCRIPTIONS = {
     "checklist_llm": "Resume, initialize, activate, import, replan or abandon a checklist.",

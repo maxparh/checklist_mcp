@@ -151,14 +151,18 @@ def report(snapshot: Object, history: list[Object]) -> str:
         lines.extend(
             [f"- [{mark}] {task['id']} — {title}", f"  - Status: {task['status']}"]
         )
-        for key, label in (
+        details = [
+            ("description", "Description"),
             ("acceptance_json", "Criteria"),
             ("depends_json", "Dependencies"),
             ("method", "Method"),
             ("result", "Result"),
             ("evidence_json", "Evidence"),
             ("reason", "Reason"),
-        ):
+        ]
+        if checklist["render_version"] != 3:
+            details = details[1:]
+        for key, label in details:
             if task[key]:
                 values = task[key] if isinstance(task[key], list) else [task[key]]
                 lines.extend(
@@ -575,7 +579,7 @@ class Store:
                 status="completed",
                 closed_at=now,
                 summary=args.get("summary"),
-                render_version=2,
+                render_version=3,
             )
             history = report_history(db, checklist_id, 19)
             history.append(
@@ -583,7 +587,7 @@ class Store:
             )
             report_hash = digest(report(final, history))
             db.execute(
-                "UPDATE checklist SET status='completed',closed_at=?,summary=?,render_version=2,"
+                "UPDATE checklist SET status='completed',closed_at=?,summary=?,render_version=3,"
                 "report_hash=? WHERE id=?",
                 (now, args.get("summary"), report_hash, checklist_id),
             )

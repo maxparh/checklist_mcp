@@ -1,15 +1,85 @@
 {
   "schema_version": "handoff/state/1",
   "project": "checklist-llm-mcp",
-  "updated_at": "2026-12-01T18:22:08Z",
-  "updated_by": "developer",
-  "current_role": "developer",
-  "current_stage": "experimental-mvp",
-  "next_role": "architecture_reviewer",
-  "next_action": "Независимо проверить редакцию 02 относительно архитектурного baseline, воспроизвести оба probe, перепроверить ARCH-REV-001–011. Экспериментальный stdio MVP доступен для воспроизведения; D-01 остаётся заблокированным.",
+  "updated_at": "2026-12-02T10:54:19Z",
+  "updated_by": "release-engineer",
+  "current_role": "release-engineer",
+  "current_stage": "alpha-release",
+  "next_role": "owner",
+  "next_action": "Утвердить лицензию и опубликовать только проверенный публичный снимок по RELEASE_READINESS.md.",
+  "alpha_release": {
+    "version": "0.1.0a0",
+    "tag": "v0.1.0-alpha",
+    "status": "blocked",
+    "blocker": "Owner license decision",
+    "candidate_commit": "7ea5e905ec4e1728da711292822c92620d3cd2ca",
+    "checklist_id": "1cb122e7-a851-4fe8-a6fb-62ce961af9af",
+    "pytest": {"passed": 40, "failed": 0, "skipped": 1},
+    "stdio_smoke": "passed",
+    "opencode_synthetic_model_run": "passed",
+    "readiness": "RELEASE_READINESS.md",
+    "report": ".handoff/reports/09-alpha-release.md"
+  },
+  "mvp_acceptance_01": {
+    "status": "completed",
+    "head": "974cd7c8fdf08b0f08f807f8cccaf3783f4fbe31",
+    "checklist_id": "ddd19ca4-acc1-44d3-a12f-c84e63a0ac1f",
+    "checklist_revision": 26,
+    "technical": "REJECTED",
+    "real_llm": "PARTIALLY_VERIFIED",
+    "cross_harness": "AWAITING_USER_TEST",
+    "decision": "REJECTED",
+    "defect_counts": {"CRITICAL": 0, "HIGH": 3, "MEDIUM": 0, "LOW": 0, "SUGGESTION": 0},
+    "blockers": ["MVP-REV-001", "MVP-REV-002", "MVP-REV-003"],
+    "pytest": {"passed": 39, "failed": 0, "skipped": 1},
+    "report": ".handoff/reports/07-reviewer-mvp-acceptance.md",
+    "evidence": "docs/testing/evidence/acceptance-01/"
+  },
+  "developer_final_stabilization": {
+    "status": "READY_FOR_REVIEW",
+    "base_commit": "54a4c89",
+    "implementation_commits": ["4850711", "7048ee6"],
+    "evidence_commit": "585f501",
+    "handoff_head": "974cd7c8fdf08b0f08f807f8cccaf3783f4fbe31",
+    "tests_passed": 39,
+    "tests_skipped": 1,
+    "codex_direct_rpc": "PASSED",
+    "opencode_cli_connection": "PASSED",
+    "opencode_model_tool_call": "FAILED",
+    "artifacts": [
+      ".handoff/reports/06-developer-final-stabilization.md",
+      "docs/testing/PERFORMANCE_REPORT.md",
+      "docs/testing/PLATFORM_TEST_MATRIX.md",
+      "docs/testing/performance-results.json"
+    ]
+  },
+  "developer_continuation": {
+    "status": "partial",
+    "snapshot_commit": "6840b05",
+    "snapshot_round_trip_bytes": 389887,
+    "projection_commit": "0506c2b",
+    "doctor_commit": "df433ad",
+    "http_commit": "6ee4eef",
+    "budget_commit": "565da72",
+    "recovery_commit": "61f13f2",
+    "tests_passed": 14,
+    "tests_skipped": 1,
+    "report": ".handoff/reports/05-developer-mvp-continuation.md"
+  },
+  "approved_mvp": {
+    "status": "partial",
+    "baseline_commit": "cc4a789ad37a103961a394069923c44f63b8d4ab",
+    "completed_blocks": ["implementation_baseline", "editable_stdio", "replan", "lock_ci_scaffold"],
+    "local_tests_passed": 7,
+    "report": ".handoff/reports/04-developer-mvp.md",
+    "tests": "docs/testing/DEVELOPER_TEST_REPORT.md",
+    "traceability": "docs/testing/MVP_REQUIREMENTS_TRACEABILITY.md"
+  },
   "experimental_mvp": {
     "status": "completed",
-    "formal_d01": "blocked",
+    "formal_d01": "unblocked",
+    "final_acceptance": "pending",
+    "review": ".handoff/reports/03-reviewer.md",
     "base_commit": "1fcb50138a17e00476bd1ae1ec03a545ebdbf824",
     "implementation_commit": "b45289c3d34f88fdf6ca9b3d670de09d30137370",
     "report": ".handoff/reports/02-developer.md",
@@ -20,7 +90,7 @@
   },
   "architecture_recovery": {
     "status": "completed",
-    "independent_review": "pending",
+    "independent_review": "accepted",
     "diagnosis": ".handoff/WORKLOG.md",
     "baseline_commit": "f832ba59a0ed0741b23af8f2a40bb79ff70a9441",
     "baseline_candidate_count": 34,
@@ -54,6 +124,15 @@
     "blockers": ["ARCH-REV-001", "ARCH-REV-002", "ARCH-REV-003", "ARCH-REV-004", "ARCH-REV-005"],
     "new_issues": ["ARCH-REV-011"],
     "scores": {"iteration_1_average": 6.33, "iteration_2_average": 6.33}
+  },
+  "architecture_review_iteration_3": {
+    "status": "completed",
+    "decision": "ACCEPTED",
+    "revision_commit": "1fcb50138a17e00476bd1ae1ec03a545ebdbf824",
+    "integration_commit": "cc4a789ad37a103961a394069923c44f63b8d4ab",
+    "issues_verified_resolved": 11,
+    "report": ".handoff/reports/03-reviewer.md",
+    "llm_test_plan": "docs/review/LLM_ACCEPTANCE_TEST_PLAN.md"
   },
   "decisions": [
     {"id": "ADR-001", "title": "Runtime: Python >=3.12, uv, CI-матрица", "status": "accepted", "file": "docs/adr/ADR-001-runtime-and-python.md"},
@@ -121,9 +200,9 @@
     "python": ">=3.12"
   },
   "harness_levels": {
-    "legend": "documented — только по официальной документации; prototype-tested — наша симуляция; verified — реальный запуск (пока нет ни для одного)",
-    "codex": "verified: stdio catalog and shared checklist resume",
-    "opencode": "verified: shared service and installed CLI; Desktop GUI not separately exercised",
+    "legend": "verified относится к отдельным уровням в docs/COMPATIBILITY.md §9.1",
+    "codex": "verified: discovery, eight tools and direct resume RPC; no model turn",
+    "opencode": "verified: shared CLI discovery and prompted Ollama resume; standalone discovery failed, Desktop untested",
     "claude_code": "documented",
     "deepseek_harness": "documented",
     "hermes": "documented",
@@ -133,7 +212,7 @@
     "Лицензия продукта: предполагается MIT — подтвердить владельцу.",
     "Публикация в PyPI/репозиторий — запрещена до явного разрешения; Documentator проверяет перед публикацией.",
     "Ресурсы в Codex и Claude Code: нужна ручная проверка Reviewer (нам они не критичны — политика в instructions).",
-    "Совместимость шести harness — статус documented, нужен прототип в реальных harness (Reviewer).",
+    "OpenCode standalone, Desktop, полный LLM-цикл и передача незавершённой работы остаются открытыми.",
     "Политика рекламы (PR) — вне этапа Architect."
   ],
   "warnings": [
@@ -177,6 +256,8 @@
     {"id": "T-AR3-04", "title": "Проверка 011 и передача редакции на независимое ревью", "status": "completed", "artifact": ".handoff/reports/01c-architecture-revision.md"},
     {"id": "T-MVP-01", "title": "Экспериментальный срез stdio, SQLite и гейт", "status": "completed", "artifact": "src/checklist_llm_mcp/"},
     {"id": "T-MVP-02", "title": "Воспроизведение сценария, конфиги двух harness и передача", "status": "completed", "artifact": ".handoff/reports/02-developer.md"},
-    {"id": "T-MVP-03", "title": "Общий чек-лист через OpenCode, Ollama и Codex", "status": "completed", "artifact": ".handoff/reports/02-developer.md"}
+    {"id": "T-MVP-03", "title": "Общий чек-лист через OpenCode, Ollama и Codex", "status": "completed", "artifact": ".handoff/reports/02-developer.md"},
+    {"id": "T-REV3-01", "title": "Независимая архитектурная проверка и верификация экспериментального MVP", "status": "completed", "artifact": ".handoff/reports/03-reviewer.md"},
+    {"id": "T-MVP-ACCEPTANCE-01", "title": "Независимая MVP-приёмка 01 и передача блокирующих дефектов", "status": "completed", "artifact": ".handoff/reports/07-reviewer-mvp-acceptance.md"}
   ]
 }

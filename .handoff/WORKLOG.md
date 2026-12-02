@@ -273,3 +273,72 @@ docs/review/SCENARIO_WALKTHROUGH.md
 - checks: OpenCode CLI и Codex прочли общий ID на ревизии 1; OpenCode CLI получил вызов от Ollama; `E_FINALIZE` перед закрытием, затем `completed` на ревизии 8. Отдельная автоматизация Desktop GUI не выполнялась.
 - result: done
 - next: независимая архитектурная приёмка редакции 02.
+### 2026-12-01T18:32:17Z | Reviewer | Архитектурная итерация 3 и независимая проверка stdio MVP
+- task_id: T-REV3-01
+- files_changed: [README.md, docs/COMPATIBILITY.md, docs/review/LLM_ACCEPTANCE_TEST_PLAN.md, .handoff/reports/03-reviewer.md, .handoff/HANDOFF.md, .handoff/STATE.json, .handoff/CHECKLIST.md, .handoff/WORKLOG.md]
+- method: Раздельная сверка Git-базисов и walkthrough, read-only SQLite и журналы, тесты stdio, OpenCode CLI с Ollama и независимый Codex app-server JSON-RPC.
+- checks: Два архитектурных probe, 3 pytest, Ruff check/format, mypy и mypy --platform linux прошли; SQLite integrity OK; OpenCode shared connected, standalone пуст; Ollama и Codex прочитали тот же ID на ревизии 8.
+- result: done — архитектура принята; окончательная приёмка MVP ожидает исправлений и LLM-испытаний.
+- next: Developer начинает D-01 и готовит продукт к независимой приёмке по отчёту.
+
+### 2026-12-01T18:52:09Z | Developer | Базис, editable stdio, replan и CI
+- task_id: D-01, D-10, D-14
+- files_changed: [src/checklist_llm_mcp/core.py, src/checklist_llm_mcp/server.py, tests/test_storage.py, tests/test_architecture.py, uv.lock, .github/workflows/ci.yml, docs/testing/, .handoff/]
+- method: Сверка Git и контрактов, чистая editable-установка, транзакционный replan в Store, создание lock и не-editable проверка.
+- checks: uv sync и uv build — PASS; pytest — 5 passed; Ruff check/format src tests и mypy — PASS; GitHub Actions не запускался.
+- result: partial
+- next: Закончить негативные тесты гейта, затем импорт снимка и CLI.
+
+### 2026-12-01T18:52:09Z | Developer | Негативные проверки гейта
+- task_id: D-04
+- files_changed: [tests/test_stdio.py, tests/test_storage.py, docs/testing/DEVELOPER_TEST_REPORT.md, .handoff/]
+- method: Проверки stdio аргументов и обязательств, параметризованный тест отказа при blocked/failed и закрытия через reset.
+- checks: pytest --basetemp=tmp/dev-gate-fixed — 7 passed.
+- result: partial
+- next: Импорт снимка и CLI; полная матрица переходов остаётся открытой.
+
+### 2026-12-01T19:04:04Z | Developer | Перенос состояния и CLI round-trip
+- task_id: D-12
+- files_changed: [src/checklist_llm_mcp/, tests/test_snapshot.py, docs/MCP_API.md, .handoff/]
+- method: Строгий разбор и проверка снимка, воспроизведение истории, транзакционная вставка и квитанция. CLI проверен subprocess в двух независимых SQLite-базах.
+- checks: pytest — 9 passed; Ruff check и strict mypy — успешно; CLI — 389887 байт, равенство файлов и успешная финализация.
+- result: done (`6840b05`)
+- next: Блок 2, канонический Markdown и материализация пары проекций.
+
+### 2026-12-01T19:21:25Z | Developer | Проекции, Doctor, HTTP и локальная регрессия
+- task_id: D-06/D-09/D-13/D-15/D-17
+- files_changed: [src/checklist_llm_mcp/, tests/, pyproject.toml, docs/usage/, docs/testing/, README.md, .handoff/]
+- method: Рендер с историей, материализация после COMMIT, read-only SQLite для Doctor; FastMCP HTTP с временными БД и реальным MCP-клиентом; тесты аварии дочернего процесса и пагинации 200 задач.
+- checks: Windows CPython 3.14.10: pytest — 14 passed, 1 skipped (право создания symlink); lock sync, Ruff check/format, strict mypy, wheel/sdist и запуск установленного entry point — успешно. OpenCode 2.4.3 через общий сервис и Ollama 1.7B выполнил MCP resume по точной подсказке; Codex не найден в PATH. CI вне Windows не запускалась.
+- result: partial (`0506c2b`, `df433ad`, `6ee4eef`, `565da72`, `61f13f2`)
+- next: Закрыть AC-06, граничные и конкурентные сценарии, замерить wire/p95 и повторить Codex app-server.
+
+### 2026-12-01T20:04:45Z | Developer | Финальная стабилизация и передача
+- task_id: D-02/D-06/D-09/D-12/D-13/D-15/D-17
+- files_changed: [src/checklist_llm_mcp/__main__.py, src/checklist_llm_mcp/projection.py, tests/, scripts/, docs/testing/, README.md, docs/COMPATIBILITY.md, .handoff/]
+- method: Приостановка старого писателя на rename, инъекция ошибок и реальный аварийный выход; границы через FastMCP, CLI, HTTP и SQLite; сырые строки stdio с таймингом в 30 повторах; Codex RPC с отдельным CODEX_HOME, OpenCode CLI через общий сервис. Ранее изменённые файлы оставлены в рабочем дереве.
+- checks: установленный wheel — 39 passed, 1 skipped (WinError 1314); lock sync, wheel/sdist, CLI, Ruff и strict mypy прошли. Round-trip 389 887 Б; длинный журнал 5 999 событий; Codex обнаружил 8 tools и прочитал состояние; OpenCode подключён, модельный повтор не вызвал tool.
+- result: done / READY_FOR_REVIEW (`4850711`, `7048ee6`, отчёт 06 и отдельные артефакты).
+- next: Reviewer / Tester: независимая оценка AC-06, остальные среды и LLM-приёмка; см. HANDOFF.
+### 2026-12-01T20:43:00Z | Reviewer | Git-базис и первый независимый прогон
+- task_id: T-MVP-ACCEPTANCE-01
+- files_changed: [.handoff/STATE.json, .handoff/CHECKLIST.md, .handoff/HANDOFF.md, .handoff/WORKLOG.md, docs/testing/evidence/acceptance-01/]
+- method: Git-инвентаризация, uv sync в новом окружении, FastMCP Client и ручное чтение Markdown.
+- checks: HEAD 974cd7c; lock-sync exit 0; review_probe.py exit 0; описание задачи отсутствует в отчёте.
+- result: partial
+- next: Свести регрессию, платформы, MCP и модельные проверки.
+### 2026-12-01T22:08:12Z | Reviewer | Решение независимой MVP-приёмки
+- task_id: T-MVP-ACCEPTANCE-01
+- files_changed: [.handoff/STATE.json, .handoff/CHECKLIST.md, .handoff/HANDOFF.md, .handoff/WORKLOG.md, .handoff/reports/07-reviewer-mvp-acceptance.md, docs/COMPATIBILITY.md, docs/testing/]
+- method: свежий wheel, регрессия, FastMCP in-memory и независимые процессы, benchmark, ручное чтение Markdown, OpenCode/Ollama, Codex RPC, сверка контрактов и handoff.
+- checks: pytest 39/0/1; Ruff и mypy exit 0; CLI 389887 байт; два процесса подтвердили конфликт и replay; после reopen MCP import отклоняет собственный снимок; checklist приёмки финализирован на ревизии 26.
+- result: done (Technical MVP REJECTED; три HIGH; LLM и L7 имеют открытые проверки)
+- next: Developer исправляет MVP-REV-001–003 и возвращает свежий wheel Reviewer.
+
+### 2026-12-02T10:54:19Z | Release Engineer | Подготовка v0.1.0-alpha
+- task_id: T-ALPHA
+- files_changed: [src/, tests/test_snapshot.py, pyproject.toml, uv.lock, README.md, README.ru.md, AGENT_INSTALL.md, AGENTS.md, examples/, docs/usage/agent.md, scripts/smoke_alpha.py, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, RELEASE_NOTES.md, RELEASE_READINESS.md, .handoff/]
+- method: Точечные правки рендера и replay, uv lock и сборка, установка в чистые окружения, протокольный и модельный сценарии, git grep по доступной истории и снимок git archive.
+- checks: pytest 40 passed / 1 skipped; Ruff и mypy прошли; wheel/sdist и CLI прошли; stdio восстановил 1/3 и сформировал Markdown для 3/3; OpenCode CLI — модель выполнила 3/3 в одной сессии.
+- result: blocked (технический кандидат проверен; публикация ожидает решения о лицензии)
+- next: Владелец утверждает лицензию и публикует публичный снимок по RELEASE_READINESS.md.

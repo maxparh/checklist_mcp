@@ -1,0 +1,12 @@
+Fresh wheel, Windows 11 / CPython 3.14.10.
+
+review_probe.py (exit 0; rejected cases are asserted):
+before-reopen: inline MCP round-trip identical
+after-reopen: own snapshot rejected: {"code":"E_INPUT","details":{},"message":"Invalid checklist snapshot"}
+finalized-after-reopen: own snapshot rejected: {"code":"E_INPUT","details":{},"message":"Invalid checklist snapshot"}
+Eight tools; successful output schemas; lifecycle, gate and projection checks passed
+Task description present: False
+
+process_probe.py (exit 0):
+Two stdio processes: one start, one E_CONFLICT; replay identical after restart
+Native directory rename while child open: WinError 5

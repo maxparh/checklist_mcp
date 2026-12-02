@@ -1,5 +1,21 @@
 # Чек-лист реализации и проверка требований MVP
 
+## Независимая приёмка 01
+
+| Requirement ID | Test | Method | Expected | Actual | Evidence | Status |
+|---|---|---|---|---|---|---|
+| AC-01 | Жизненный цикл | modern/legacy stdio и in-memory | От resume до отчёта | Полный штатный цикл и 8 инструментов | `test_stdio.py`, [probe](evidence/acceptance-01/review_probe.py) | PASSED |
+| AC-02 | Completion gate | stdio, in-memory, storage | `E_FINALIZE` и блокировки без мутации | Проверенные отказы сохраняют состояние | `test_stdio.py`, `test_storage.py`, probe | PASSED |
+| AC-03a | Продолжение после перезапуска | Два MCP-процесса и новая сессия | Продолжение по сохранённому состоянию | Replay и ревизия совпали | [process probe](evidence/acceptance-01/process_probe.py), `test_stdio.py` | PASSED |
+| AC-03b | Реальная передача | OpenCode → Codex | Независимая модель продолжает работу | Модельная передача не состоялась | [Инструкция](CROSS_HARNESS_TEST_RESULTS.md) | AWAITING_USER_TEST |
+| AC-04 | Повторы, старые ревизии, конкуренция | Два процесса и тесты хранилища | Ни дублирования, ни потери данных | start/start, stale и replay прошли; гонка replan/finalize не проверена | [Отчёт](INDEPENDENT_TEST_REPORT.md) | NOT_TESTED |
+| AC-05 | Harness и ограничения | Код, документация, запуски двух клиентов | stdio или точное ограничение по каждому | Проверены Codex app-server и shared OpenCode, ряд клиентов только документирован | [Матрица](../COMPATIBILITY.md) | NOT_TESTED |
+| AC-06 | Достаточность отчёта | Ручной просмотр реальных проекций | Достаточный контекст выполнения | Утеряно поле description | [MVP-REV-001](MVP_ISSUES.md) | FAILED |
+| AC-07 | Некорректное состояние | stdio, хранилище, in-memory | Циклы, неизвестные зависимости и пустые доказательства отклонены | Регрессионный набор прошёл | [Отчёт](INDEPENDENT_TEST_REPORT.md) | PASSED |
+| AC-08 | Перенос | CLI, MCP in-memory, тесты snapshot | Точное равенство, откат, >256 KiB CLI | CLI 389 887 Б и контроль MCP прошли; после `reopen` собственный снимок отклоняется | [MVP-REV-003](MVP_ISSUES.md), [вывод](evidence/acceptance-01/probes.txt) | FAILED |
+| AC-09 | ОС/Python, mypy и Ruff | Windows 11 / 3.14.10; CI config | 9 комбинаций и статические проверки | 1 комбинация и линтеры; 8 запусков не подтверждены | [Матрица](PLATFORM_TEST_MATRIX.md) | NOT_TESTED |
+| ADR-011 §7 | Windows ACL | Статическая трассировка | Небезопасные права отклоняются | ACL не проверяются | [MVP-REV-002](MVP_ISSUES.md) | FAILED |
+
 Номера и зависимости взяты из [утверждённого плана](../IMPLEMENTATION_PLAN.md).
 Результаты текущих прогонов: [отчёт проверок](DEVELOPER_TEST_REPORT.md).
 

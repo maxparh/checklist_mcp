@@ -1,0 +1,11 @@
+OpenCode CLI 2.4.3, repo Location: shared "checklist connected"; standalone "No MCP servers configured".
+OpenCode CLI 2.4.3, synthetic Location: initial "No MCP servers configured"; diagnostic config lists the synthetic document; subsequent shared "checklist connected"; standalone "No MCP servers configured".
+Codex CLI 0.171.0-alpha.13.2: bundled app-server probe exit 0.
+Codex discovered eight tools; resume/get read the existing revision.
+Codex probe also logged a Responses WebSocket connection failure; no genuine model turn was counted.
+
+Sanitized OpenCode JSON tool_use summary, explicit activation, qwen3:1.7b:
+First (server undiscovered): execute completed; read error. CLI exit 0.
+Retry (server connected): read error (three); shell completed; subagent error;
+subagent completed; webfetch completed. CLI exit 0.
+No checklist tool_use in either trace. Test SQLite event count after retry: 0.
